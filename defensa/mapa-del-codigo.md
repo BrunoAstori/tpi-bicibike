@@ -46,4 +46,7 @@ Completar a medida que se programa (Claude Code lo actualiza al terminar cada et
 | commons: roles de Keycloak | `commons/.../seguridad/KeycloakRolesConverter` (`realm_access.roles` → `ROLE_*`; test: `KeycloakRolesConverterTest`). Nombres de los roles: `seguridad/Roles` |
 | commons: registro automático en cada servicio | `commons/.../CommonsAutoConfiguration` y `commons/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` (test: `CommonsAutoConfigurationTest`) |
 | Datos iniciales (SQL) | |
-| realm de Keycloak | |
+| realm de Keycloak | `keycloak/realm-export.json`: roles, clientes, usuarios de prueba y duración del token (5 min). Los secretos se toman de `.env` con `${...}` |
+| Contenedores, red y volúmenes | `docker-compose.yml` |
+| Variables de entorno | `.env.example` (plantilla); `.env` no se versiona |
+| Comandos para verificar Keycloak | `docs/07-infraestructura.md`, sección "Verificación de Keycloak" |

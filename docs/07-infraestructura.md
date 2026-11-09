@@ -16,8 +16,8 @@
 | Pruebas | JUnit 5, Postman + Newman |
 
 ## Contenedores (docker-compose.yml)
-- `carreras-db`, `inscripciones-db`, `pagos-db`, `resultados-db`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`).
-- `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180.
+- `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
+- `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
 - `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados.
 - `api-gateway`: puerto 8080.
 - `ngrok`: túnel al gateway con dominio fijo.
@@ -58,5 +58,33 @@ Requisitos: Docker con Compose v2, JDK 25, Maven 3.9.
 6. Importar la colección de Postman y correr el flujo.
 
 Detener: `docker compose down`. Reiniciar desde cero (borra datos): `docker compose down -v`.
+
+## Verificación de Keycloak
+Desde la raíz del repositorio, en Git Bash, con los contenedores levantados y `.env` creado:
+
+```bash
+docker compose ps    # los seis servicios tienen que estar (healthy)
+
+set -a; source .env; set +a
+TOKEN_URL=$KEYCLOAK_URL/realms/carreras/protocol/openid-connect/token
+
+# Token de usuario (password grant). Muestra realm_access.roles del JWT: se espera ["CICLISTA"]
+curl -s -X POST "$TOKEN_URL" -d grant_type=password -d client_id=carreras-api \
+  -d username=ciclista1 -d "password=$TEST_USER_PASSWORD" \
+  | sed -E 's/.*"access_token":"([^"]+)".*/\1/' | cut -d. -f2 | tr '_-' '/+' \
+  | base64 -di 2>/dev/null | grep -o '"realm_access":{[^}]*}'
+
+# Token del chip (client credentials). Se espera ["CHIP"]
+curl -s -X POST "$TOKEN_URL" -d grant_type=client_credentials -d client_id=chip-cronometraje \
+  -d "client_secret=$CHIP_CLIENT_SECRET" \
+  | sed -E 's/.*"access_token":"([^"]+)".*/\1/' | cut -d. -f2 | tr '_-' '/+' \
+  | base64 -di 2>/dev/null | grep -o '"realm_access":{[^}]*}'
+
+# Contraseña incorrecta: se espera 400 (invalid_grant)
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$TOKEN_URL" -d grant_type=password \
+  -d client_id=carreras-api -d username=ciclista1 -d password=incorrecta
+```
+
+Para comprobar que el realm se importa solo: `docker compose down -v`, `docker compose up -d --wait` y repetir los comandos.
 
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.

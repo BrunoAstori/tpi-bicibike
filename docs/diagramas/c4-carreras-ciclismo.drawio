@@ -156,16 +156,16 @@
 <mxCell id="pag" value="&lt;b style='font-size:13px'&gt;ms-pagos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Java · Spring Boot]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Cobros con Mercado Pago y manuales. Validación del admin. Reembolsos por el mismo medio." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
 <mxGeometry x="1940" y="760" width="260" height="210" as="geometry" />
 </mxCell>
-<mxCell id="db_car" value="&lt;b style='font-size:13px'&gt;carreras-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxCell id="db_car" value="&lt;b style='font-size:13px'&gt;db-carreras&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
 <mxGeometry x="580" y="1120" width="190" height="130" as="geometry" />
 </mxCell>
-<mxCell id="db_res" value="&lt;b style='font-size:13px'&gt;resultados-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxCell id="db_res" value="&lt;b style='font-size:13px'&gt;db-resultados&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
 <mxGeometry x="1030" y="1120" width="190" height="130" as="geometry" />
 </mxCell>
-<mxCell id="db_ins" value="&lt;b style='font-size:13px'&gt;inscripciones-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxCell id="db_ins" value="&lt;b style='font-size:13px'&gt;db-inscripciones&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
 <mxGeometry x="1480" y="1120" width="190" height="130" as="geometry" />
 </mxCell>
-<mxCell id="db_pag" value="&lt;b style='font-size:13px'&gt;pagos-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxCell id="db_pag" value="&lt;b style='font-size:13px'&gt;db-pagos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
 <mxGeometry x="1960" y="1120" width="190" height="130" as="geometry" />
 </mxCell>
 <mxCell id="lib" value="&lt;b style='font-size:14px'&gt;commons (JAR)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Librería: Maven]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Formato estándar de errores, manejo global de excepciones y conversión de roles de Keycloak para Spring Security." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;dashed=1;fillColor=#DCEBFA;strokeColor=#438DD5;fontColor=#0B2E52;fontSize=12;spacing=8;" vertex="1" parent="1">

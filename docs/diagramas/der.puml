@@ -15,7 +15,7 @@ skinparam ArrowColor #333333
 
 title Diagrama Entidad-Relación: Sistema de Gestión de Carreras de Ciclismo
 
-package "carreras-db (ms-carreras)" #EAF2FB {
+package "db-carreras (ms-carreras)" #EAF2FB {
   entity circuito {
     * id : bigint <<PK>>
     --
@@ -77,7 +77,7 @@ package "carreras-db (ms-carreras)" #EAF2FB {
   }
 }
 
-package "inscripciones-db (ms-inscripciones)" #EEF7EE {
+package "db-inscripciones (ms-inscripciones)" #EEF7EE {
   entity ciclista {
     * id : bigint <<PK>>
     --
@@ -108,7 +108,7 @@ package "inscripciones-db (ms-inscripciones)" #EEF7EE {
   }
 }
 
-package "pagos-db (ms-pagos)" #FDF3E7 {
+package "db-pagos (ms-pagos)" #FDF3E7 {
   entity pago {
     * id : bigint <<PK>>
     --
@@ -152,7 +152,7 @@ package "pagos-db (ms-pagos)" #FDF3E7 {
   }
 }
 
-package "resultados-db (ms-resultados)" #F6EEF9 {
+package "db-resultados (ms-resultados)" #F6EEF9 {
   entity cronometraje_carrera {
     * carrera_id : bigint <<PK>> <<REF>>
     --

@@ -1,0 +1,158 @@
+{
+  "realm": "carreras",
+  "enabled": true,
+  "registrationAllowed": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "CICLISTA", "description": "Ciclista que se inscribe y corre" },
+      { "name": "ORGANIZADOR", "description": "Crea circuitos y carreras" },
+      { "name": "ADMIN", "description": "Revisa tiempos y publica resultados" },
+      { "name": "CHIP", "description": "Envía lecturas de cronometraje" },
+      { "name": "SERVICIO", "description": "Llamadas internas entre microservicios" },
+      {
+        "name": "default-roles-carreras",
+        "description": "Se asigna a quien se auto-registra",
+        "composite": true,
+        "composites": { "realm": ["CICLISTA"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-carreras" },
+  "clients": [
+    {
+      "clientId": "carreras-api",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "chip-cronometraje",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${CHIP_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "ms-carreras",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${MS_CARRERAS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "ms-inscripciones",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${MS_INSCRIPCIONES_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "ms-pagos",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${MS_PAGOS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false
+    },
+    {
+      "clientId": "ms-resultados",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${MS_RESULTADOS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "standardFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "ciclista1",
+      "enabled": true,
+      "email": "ciclista1@carreras.test",
+      "emailVerified": true,
+      "firstName": "Ciclista",
+      "lastName": "Uno",
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CICLISTA"]
+    },
+    {
+      "username": "ciclista2",
+      "enabled": true,
+      "email": "ciclista2@carreras.test",
+      "emailVerified": true,
+      "firstName": "Ciclista",
+      "lastName": "Dos",
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CICLISTA"]
+    },
+    {
+      "username": "ciclista3",
+      "enabled": true,
+      "email": "ciclista3@carreras.test",
+      "emailVerified": true,
+      "firstName": "Ciclista",
+      "lastName": "Tres",
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["CICLISTA"]
+    },
+    {
+      "username": "organizador1",
+      "enabled": true,
+      "email": "organizador1@carreras.test",
+      "emailVerified": true,
+      "firstName": "Organizador",
+      "lastName": "Uno",
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["ORGANIZADOR"]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@carreras.test",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Uno",
+      "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "username": "service-account-chip-cronometraje",
+      "enabled": true,
+      "serviceAccountClientId": "chip-cronometraje",
+      "realmRoles": ["CHIP"]
+    },
+    {
+      "username": "service-account-ms-carreras",
+      "enabled": true,
+      "serviceAccountClientId": "ms-carreras",
+      "realmRoles": ["SERVICIO"]
+    },
+    {
+      "username": "service-account-ms-inscripciones",
+      "enabled": true,
+      "serviceAccountClientId": "ms-inscripciones",
+      "realmRoles": ["SERVICIO"]
+    },
+    {
+      "username": "service-account-ms-pagos",
+      "enabled": true,
+      "serviceAccountClientId": "ms-pagos",
+      "realmRoles": ["SERVICIO"]
+    },
+    {
+      "username": "service-account-ms-resultados",
+      "enabled": true,
+      "serviceAccountClientId": "ms-resultados",
+      "realmRoles": ["SERVICIO"]
+    }
+  ]
+}

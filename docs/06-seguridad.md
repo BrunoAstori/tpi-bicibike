@@ -4,7 +4,7 @@
 - **Keycloak** como Identity Provider, con OpenID Connect y JWT firmados (RS256). Corre en Docker Compose e importa al iniciar el realm `carreras` (`keycloak/realm-export.json`) con roles, clientes y usuarios de prueba.
 - **Usuarios**: el ciclista se auto-registra; las cuentas del staff las crea el administrador desde la consola. El token de acceso dura 5 minutos y lleva los roles en el claim `realm_access`.
 - **Chip**: cliente confidencial `chip-cronometraje`, grant `client_credentials`, rol CHIP.
-- **Servicios**: cada microservicio usa su propio cliente confidencial (`client_credentials`, rol SERVICIO) para invocar endpoints internos de otro.
+- **Servicios**: cada microservicio usa su propio cliente confidencial (`client_credentials`, rol SERVICIO) para invocar endpoints internos de otro: `ms-carreras`, `ms-inscripciones`, `ms-pagos` y `ms-resultados`.
 - **Cliente para pruebas**: `carreras-api`, con "Direct access grants" habilitado (grant `password`) solo para obtener tokens desde Postman.
 - **Validación en dos niveles**:
   - API Gateway (Spring Security sobre WebFlux): firma del JWT con JWKS, vigencia y rol requerido por ruta.
