@@ -31,6 +31,18 @@
 - **401**: sin token, firma inválida o token vencido (encabezado `WWW-Authenticate: Bearer`).
 - **403**: rol insuficiente o recurso de otro ciclista.
 - Respuesta con el formato estándar de `commons`; no se ejecuta ni modifica nada; el intento queda en el log.
+- **Quién escribe la respuesta** (D20): los 401 y 403 que Spring Security corta en sus filtros no llegan al `@RestControllerAdvice`, así que los escribe `SeguridadErrorHandler` (`commons`, implementa `AuthenticationEntryPoint` y `AccessDeniedHandler`). Los 403 de `@PreAuthorize` sí se lanzan dentro del controller y los traduce `GlobalExceptionHandler`, con el mismo cuerpo.
+- **Cómo se engancha**: `commons` registra el bean por autoconfiguración y cada microservicio lo pasa en su `SecurityFilterChain`, en dos lugares (el ejemplo completo está en el comentario de la clase):
+
+```java
+.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())
+        .authenticationEntryPoint(errores))     // token vencido o inválido
+.exceptionHandling(e -> e
+        .authenticationEntryPoint(errores)      // sin token
+        .accessDeniedHandler(errores))          // rol insuficiente
+```
+
+- **Gateway**: no usa `commons` (WebFlux, D11). Para que sus 401 y 403 tengan este formato hay que configurarlo aparte en la etapa 7.
 
 ## Cómo comprobarlo
 Usuarios de prueba: ciclista1, ciclista2, organizador1, admin1, más el cliente chip-cronometraje. Gateway `http://localhost:8080`, Keycloak `http://localhost:8180`.
