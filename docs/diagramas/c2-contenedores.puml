@@ -26,10 +26,10 @@ System_Boundary(sistema, "Sistema de Gestión de Carreras de Ciclismo") {
   Container(inscripciones, "ms-inscripciones", "Java 25, Spring Boot 4.1.2", "Perfil del ciclista. Inscripción con asignación de categoría y dorsal. Vencimiento 48 h y cancelación con reembolso hasta 72 h antes.")
   Container(pagos, "ms-pagos", "Java 25, Spring Boot 4.1.2", "Cobros con Mercado Pago y manuales. Validación del admin. Reembolsos por el mismo medio.")
 
-  ContainerDb(carrerasdb, "carreras-db", "PostgreSQL", "Circuitos, carreras, categorías y tandas.")
-  ContainerDb(resultadosdb, "resultados-db", "PostgreSQL", "Lecturas, tiempos y clasificaciones.")
-  ContainerDb(inscripcionesdb, "inscripciones-db", "PostgreSQL", "Ciclistas e inscripciones.")
-  ContainerDb(pagosdb, "pagos-db", "PostgreSQL", "Pagos y reembolsos.")
+  ContainerDb(carrerasdb, "db-carreras", "PostgreSQL", "Circuitos, carreras, categorías y tandas.")
+  ContainerDb(resultadosdb, "db-resultados", "PostgreSQL", "Lecturas, tiempos y clasificaciones.")
+  ContainerDb(inscripcionesdb, "db-inscripciones", "PostgreSQL", "Ciclistas e inscripciones.")
+  ContainerDb(pagosdb, "db-pagos", "PostgreSQL", "Pagos y reembolsos.")
 
   Container(commons, "commons (JAR)", "Librería Maven (no se despliega)", "Formato estándar de errores, manejo global de excepciones y conversión de roles de Keycloak para Spring Security.")
 }

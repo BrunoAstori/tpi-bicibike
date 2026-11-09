@@ -47,7 +47,7 @@ Todo se despliega con Docker Compose. Los microservicios no publican puertos fue
 | ms-inscripciones | Spring Boot | Perfil del ciclista; inscripción con categoría y dorsal; vencimiento 48 h; cancelación con regla de 72 h |
 | ms-pagos | Spring Boot | Cobros con Mercado Pago y manuales; webhook; aviso a inscripciones; reembolsos |
 | ms-resultados | Spring Boot | Lecturas del chip, cronometraje, tiempos, revisión, clasificación y publicación |
-| carreras-db, inscripciones-db, pagos-db, resultados-db | PostgreSQL 18 | Una base por microservicio |
+| db-carreras, db-inscripciones, db-pagos, db-resultados | PostgreSQL 18 | Una base por microservicio |
 | keycloak + keycloak-db | Keycloak 26.8 + PostgreSQL | Identidad, roles y emisión de JWT |
 | commons | JAR Maven (no se despliega) | Formato de error, excepciones base, manejo global de excepciones, roles de Keycloak |
 

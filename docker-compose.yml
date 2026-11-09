@@ -1,0 +1,117 @@
+# Infraestructura del sistema. Los valores salen de .env (ver .env.example).
+# Los microservicios y el gateway se agregan en las etapas siguientes.
+
+# Configuración común de las bases; cada una agrega sus credenciales, puerto y volumen.
+x-postgres: &postgres
+  image: postgres:18
+  networks:
+    - red-interna
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  # Puertos publicados solo para inspeccionar las bases durante el desarrollo:
+  # en la etapa 7 dejan de publicarse (D08).
+  db-carreras:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${DB_CARRERAS_NAME}
+      POSTGRES_USER: ${DB_CARRERAS_USER}
+      POSTGRES_PASSWORD: ${DB_CARRERAS_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-carreras-data:/var/lib/postgresql
+
+  db-inscripciones:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${DB_INSCRIPCIONES_NAME}
+      POSTGRES_USER: ${DB_INSCRIPCIONES_USER}
+      POSTGRES_PASSWORD: ${DB_INSCRIPCIONES_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-inscripciones-data:/var/lib/postgresql
+
+  db-pagos:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${DB_PAGOS_NAME}
+      POSTGRES_USER: ${DB_PAGOS_USER}
+      POSTGRES_PASSWORD: ${DB_PAGOS_PASSWORD}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - db-pagos-data:/var/lib/postgresql
+
+  db-resultados:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${DB_RESULTADOS_NAME}
+      POSTGRES_USER: ${DB_RESULTADOS_USER}
+      POSTGRES_PASSWORD: ${DB_RESULTADOS_PASSWORD}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - db-resultados-data:/var/lib/postgresql
+
+  keycloak-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME}
+      POSTGRES_USER: ${KEYCLOAK_DB_USER}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: start-dev --import-realm
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+      # El issuer del token es siempre esta URL, aunque un servicio pida el token por la red interna.
+      KC_HOSTNAME: ${KEYCLOAK_URL}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Valores que realm-export.json toma con ${...} al importarse.
+      TEST_USER_PASSWORD: ${TEST_USER_PASSWORD}
+      CHIP_CLIENT_SECRET: ${CHIP_CLIENT_SECRET}
+      MS_CARRERAS_CLIENT_SECRET: ${MS_CARRERAS_CLIENT_SECRET}
+      MS_INSCRIPCIONES_CLIENT_SECRET: ${MS_INSCRIPCIONES_CLIENT_SECRET}
+      MS_PAGOS_CLIENT_SECRET: ${MS_PAGOS_CLIENT_SECRET}
+      MS_RESULTADOS_CLIENT_SECRET: ${MS_RESULTADOS_CLIENT_SECRET}
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    networks:
+      - red-interna
+    healthcheck:
+      # La imagen no trae curl: se consulta el puerto de management con bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+networks:
+  red-interna:
+
+volumes:
+  db-carreras-data:
+  db-inscripciones-data:
+  db-pagos-data:
+  db-resultados-data:
+  keycloak-db-data:

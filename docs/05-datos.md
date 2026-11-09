@@ -4,7 +4,7 @@ Diagrama Entidad-Relación: `diagramas/der.puml` (imagen: `diagramas/der.png`). 
 
 Cuatro bases PostgreSQL, una por microservicio. Cada microservicio es el único dueño de su base. La base de Keycloak (keycloak-db) la administra Keycloak.
 
-## carreras-db (ms-carreras)
+## db-carreras (ms-carreras)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
 | circuito | nombre, distancia_km, trazado (texto devuelto por OSRM), fecha_trazado | PK id |
@@ -16,7 +16,7 @@ Cuatro bases PostgreSQL, una por microservicio. Cada microservicio es el único 
 
 Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; carrera 1 – 1..N tanda; carrera 1 – 1..N categoria; tanda 1 – 1..N categoria; carrera 1 – 0..N cambio_carrera.
 
-## inscripciones-db (ms-inscripciones)
+## db-inscripciones (ms-inscripciones)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
 | ciclista | keycloak_id, documento, nombre, apellido, fecha_nacimiento, género (M, F), email | UK keycloak_id; UK documento |
@@ -24,7 +24,7 @@ Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; 
 
 Cardinalidad: ciclista 1 – 0..N inscripcion.
 
-## pagos-db (ms-pagos)
+## db-pagos (ms-pagos)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
 | pago | inscripción, ciclista_keycloak_id, monto, medio (MERCADO_PAGO, EFECTIVO, TRANSFERENCIA), estado (PENDIENTE, APROBADO, RECHAZADO, REEMBOLSADO), ids de Mercado Pago, link_pago, fechas, registrado_por, validado_por | REF inscripcion_id; UK mp_payment_id |
@@ -34,7 +34,7 @@ Cardinalidad: ciclista 1 – 0..N inscripcion.
 
 Cardinalidades: pago 1 – 0..1 reembolso; pago 1 – 0..N aviso_confirmacion.
 
-## resultados-db (ms-resultados)
+## db-resultados (ms-resultados)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
 | cronometraje_carrera | estado del cronometraje (ABIERTO, CERRADO, PUBLICADO), copia de fecha, distancia y tiempo límite | PK = carrera_id (REF) |
