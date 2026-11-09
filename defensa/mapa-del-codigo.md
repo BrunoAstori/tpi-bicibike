@@ -40,7 +40,9 @@ Completar a medida que se programa (Claude Code lo actualiza al terminar cada et
 | Reintentos del aviso de pago | |
 | Rutas y Security Filter del gateway | |
 | Configuración de seguridad de cada servicio | |
-| commons: formato de error y excepciones | |
-| commons: roles de Keycloak | |
+| commons: formato de error y excepciones | Formato: `commons/.../error/ErrorResponse`. Traducción a HTTP: `error/GlobalExceptionHandler` (test: `GlobalExceptionHandlerTest`). Excepciones base en `excepciones/`: `RecursoNoEncontradoException` 404, `ConflictoException` 409, `ReglaDeNegocioException` 422, `ServicioExternoException` 502, `ServicioNoDisponibleException` 503. Errores inesperados (500): `GlobalExceptionHandler.errorInesperado` |
+| commons: 401 y 403 de los filtros | `commons/.../seguridad/SeguridadErrorHandler` (test: `SeguridadErrorHandlerTest`). Cómo engancharlo: comentario de la clase y `docs/06-seguridad.md` |
+| commons: roles de Keycloak | `commons/.../seguridad/KeycloakRolesConverter` (`realm_access.roles` → `ROLE_*`; test: `KeycloakRolesConverterTest`). Nombres de los roles: `seguridad/Roles` |
+| commons: registro automático en cada servicio | `commons/.../CommonsAutoConfiguration` y `commons/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports` (test: `CommonsAutoConfigurationTest`) |
 | Datos iniciales (SQL) | |
 | realm de Keycloak | |
