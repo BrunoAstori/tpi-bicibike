@@ -1,0 +1,249 @@
+@startuml der
+' Diagrama Entidad-Relación de las bases de datos del sistema (una base PostgreSQL por microservicio)
+' Notación: * = obligatorio, <<PK>> clave primaria, <<FK>> clave foránea, <<UK>> única,
+' <<REF>> referencia lógica a otra base (sin FK física, se valida por API).
+' Cardinalidades (pata de gallo): ||--o{ uno a cero o muchos, ||--|{ uno a uno o muchos, ||--o| uno a cero o uno.
+
+hide circle
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #333333
+skinparam ArrowColor #333333
+
+title Diagrama Entidad-Relación: Sistema de Gestión de Carreras de Ciclismo
+
+package "carreras-db (ms-carreras)" #EAF2FB {
+  entity circuito {
+    * id : bigint <<PK>>
+    --
+    * nombre : varchar(100)
+    * distancia_km : numeric(8,3)
+    * trazado : text
+    * fecha_trazado : timestamptz
+  }
+  entity punto_control {
+    * id : bigint <<PK>>
+    --
+    * circuito_id : bigint <<FK>>
+    * orden : int
+    * tipo : varchar(10)
+    * latitud : numeric(9,6)
+    * longitud : numeric(9,6)
+    UK (circuito_id, orden)
+  }
+  entity carrera {
+    * id : bigint <<PK>>
+    --
+    * circuito_id : bigint <<FK>>
+    * nombre : varchar(120)
+    * fecha : date
+    * precio : numeric(10,2)
+    * tiempo_limite_min : int
+    * estado : varchar(20)
+  }
+  entity tanda {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * numero : int
+    * hora_largada : time
+    UK (carrera_id, numero)
+  }
+  entity categoria {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * tanda_id : bigint <<FK>>
+    * nombre : varchar(60)
+    * genero : varchar(10)
+    * edad_min : int
+    * edad_max : int
+    * dorsal_desde : int
+    * dorsal_hasta : int
+  }
+  entity cambio_carrera {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * datos_propuestos : jsonb
+    * estado : varchar(10)
+    * solicitado_por : varchar(64)
+    * fecha_solicitud : timestamptz
+    resuelto_por : varchar(64)
+    fecha_resolucion : timestamptz
+  }
+}
+
+package "inscripciones-db (ms-inscripciones)" #EEF7EE {
+  entity ciclista {
+    * id : bigint <<PK>>
+    --
+    * keycloak_id : varchar(64) <<UK>>
+    * documento : varchar(15) <<UK>>
+    * nombre : varchar(60)
+    * apellido : varchar(60)
+    * fecha_nacimiento : date
+    * genero : varchar(10)
+    * email : varchar(120)
+  }
+  entity inscripcion {
+    * id : bigint <<PK>>
+    --
+    * ciclista_id : bigint <<FK>>
+    * carrera_id : bigint <<REF>>
+    * categoria_id : bigint <<REF>>
+    * categoria_nombre : varchar(60)
+    * fecha_carrera : date
+    * precio : numeric(10,2)
+    * dorsal : int
+    * estado : varchar(20)
+    * fecha_inscripcion : timestamptz
+    * vence_en : timestamptz
+    pago_id : bigint <<REF>>
+    fecha_cancelacion : timestamptz
+    con_reembolso : boolean
+  }
+}
+
+package "pagos-db (ms-pagos)" #FDF3E7 {
+  entity pago {
+    * id : bigint <<PK>>
+    --
+    * inscripcion_id : bigint <<REF>>
+    * ciclista_keycloak_id : varchar(64)
+    * monto : numeric(10,2)
+    * medio : varchar(20)
+    * estado : varchar(15)
+    mp_preference_id : varchar(64)
+    mp_payment_id : varchar(64) <<UK>>
+    link_pago : varchar(255)
+    * fecha_creacion : timestamptz
+    fecha_aprobacion : timestamptz
+    registrado_por : varchar(64)
+    validado_por : varchar(64)
+  }
+  entity reembolso {
+    * id : bigint <<PK>>
+    --
+    * pago_id : bigint <<FK>> <<UK>>
+    * monto : numeric(10,2)
+    * estado : varchar(15)
+    mp_refund_id : varchar(64)
+    * fecha : timestamptz
+  }
+  entity notificacion_webhook {
+    * id : bigint <<PK>>
+    --
+    * mp_notification_id : varchar(64) <<UK>>
+    * mp_payment_id : varchar(64)
+    * recibida_en : timestamptz
+    * procesada : boolean
+  }
+  entity aviso_confirmacion {
+    * id : bigint <<PK>>
+    --
+    * pago_id : bigint <<FK>>
+    * estado : varchar(15)
+    * intentos : int
+    proximo_intento : timestamptz
+  }
+}
+
+package "resultados-db (ms-resultados)" #F6EEF9 {
+  entity cronometraje_carrera {
+    * carrera_id : bigint <<PK>> <<REF>>
+    --
+    * fecha : date
+    * distancia_km : numeric(8,3)
+    * tiempo_limite_min : int
+    * estado : varchar(20)
+    fecha_cierre : timestamptz
+    fecha_publicacion : timestamptz
+  }
+  entity punto_control_copia {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * orden : int
+    * tipo : varchar(10)
+    * latitud : numeric(9,6)
+    * longitud : numeric(9,6)
+    UK (carrera_id, orden)
+  }
+  entity participante {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * ciclista_id : bigint <<REF>>
+    * inscripcion_id : bigint <<REF>>
+    * dorsal : int
+    * nombre_completo : varchar(130)
+    * categoria_id : bigint <<REF>>
+    * categoria_nombre : varchar(60)
+    * hora_largada_tanda : timestamptz
+    UK (carrera_id, ciclista_id)
+    UK (carrera_id, dorsal)
+  }
+  entity lectura {
+    * id : bigint <<PK>>
+    --
+    * participante_id : bigint <<FK>>
+    * punto_orden : int
+    * tipo : varchar(10)
+    * latitud : numeric(9,6)
+    * longitud : numeric(9,6)
+    * momento : timestamptz
+    * recibida_en : timestamptz
+    * fuera_de_orden : boolean
+    UK (participante_id, punto_orden)
+  }
+  entity tiempo {
+    * id : bigint <<PK>>
+    --
+    * participante_id : bigint <<FK>> <<UK>>
+    hora_salida : timestamptz
+    hora_llegada : timestamptz
+    tiempo_total_seg : int
+    velocidad_kmh : numeric(5,2)
+    * estado : varchar(15)
+    observaciones : varchar(255)
+    revisado_por : varchar(64)
+    motivo_revision : varchar(255)
+  }
+  entity resultado_publicado {
+    * id : bigint <<PK>>
+    --
+    * carrera_id : bigint <<FK>>
+    * participante_id : bigint <<FK>> <<UK>>
+    * categoria_nombre : varchar(60)
+    posicion : int
+    tiempo_total_seg : int
+    dif_anterior_seg : int
+    dif_primero_seg : int
+    * condicion : varchar(10)
+  }
+}
+
+circuito ||--|{ punto_control : "tiene (salida, checkpoints, llegada)"
+circuito ||--o{ carrera : "se usa en"
+carrera ||--|{ tanda : "larga en"
+carrera ||--|{ categoria : "define"
+tanda ||--|{ categoria : "agrupa"
+carrera ||--o{ cambio_carrera : "recibe"
+
+ciclista ||--o{ inscripcion : "realiza"
+
+pago ||--o| reembolso : "puede tener"
+pago ||--o{ aviso_confirmacion : "genera"
+
+cronometraje_carrera ||--|{ punto_control_copia : "copia del circuito"
+cronometraje_carrera ||--o{ participante : "padrón"
+participante ||--o{ lectura : "registra"
+participante ||--o| tiempo : "obtiene"
+cronometraje_carrera ||--o{ resultado_publicado : "publica"
+participante ||--o| resultado_publicado : "figura en"
+
+@enduml

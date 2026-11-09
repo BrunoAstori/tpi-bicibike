@@ -1,0 +1,35 @@
+@startuml C1-Contexto
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+LAYOUT_WITH_LEGEND()
+
+title C1 - Diagrama de Contexto: Sistema de Gestión de Carreras de Ciclismo
+
+Person(visitante, "Visitante", "Cualquier persona, sin cuenta, que consulta carreras y resultados publicados.")
+
+Boundary(usuarios, "Usuarios con cuenta (rol asignado en Keycloak)") {
+  Person(ciclista, "Ciclista", "Se registra, completa su perfil y se inscribe a carreras pagando la inscripción. Corre con un chip de cronometraje.")
+  Person(organizador, "Organizador", "Gestiona carreras, circuitos y ciclistas. Registra pagos en efectivo o transferencia.")
+  Person(chip, "Chip de cronometraje", "Dispositivo del ciclista. Envía lecturas con id del ciclista, coordenadas y hora. Se simula con Swagger o Postman.")
+  Person(admin, "Administrador", "Aprueba cambios de carreras, tiempos en revisión y pagos manuales. Crea las cuentas del staff.")
+}
+
+System(sistema, "Sistema de Gestión de Carreras de Ciclismo", "Gestiona carreras, circuitos, categorías, inscripciones, cobros y resultados. Cronometra automáticamente con las lecturas de los chips y calcula posiciones y diferencias por categoría.")
+
+System_Ext(keycloak, "Keycloak", "Identity Provider. Autentica usuarios y emite tokens JWT con sus roles.")
+System_Ext(mp, "Mercado Pago", "Plataforma de pagos (sandbox). Procesa cobros y reembolsos.")
+System_Ext(osrm, "OSRM", "API pública de ruteo sobre OpenStreetMap. Traza el circuito por calles y calcula su distancia.")
+
+Rel(visitante, sistema, "Consulta carreras y resultados publicados", "HTTPS/JSON")
+Rel(ciclista, sistema, "Completa su perfil, se inscribe, paga y cancela", "HTTPS/JSON")
+Rel(organizador, sistema, "Gestiona carreras, circuitos y ciclistas; registra pagos manuales", "HTTPS/JSON")
+Rel(chip, sistema, "Envía lecturas: id del ciclista, coordenadas y hora", "HTTPS/JSON")
+Rel(admin, sistema, "Aprueba carreras, tiempos y pagos manuales", "HTTPS/JSON")
+
+Rel(usuarios, keycloak, "Inician sesión y obtienen el JWT; el chip usa credenciales de servicio; el ciclista se auto-registra", "OIDC")
+Rel(admin, keycloak, "Crea las cuentas del staff", "Consola de Keycloak")
+
+Rel(sistema, keycloak, "Valida la firma de los tokens", "JWKS, HTTPS")
+Rel(sistema, mp, "Crea cobros y reembolsos", "HTTPS/JSON")
+Rel(mp, sistema, "Notifica el estado del pago (webhook)", "HTTPS/JSON")
+Rel(sistema, osrm, "Traza el circuito y calcula su distancia", "HTTPS/JSON")
+@enduml

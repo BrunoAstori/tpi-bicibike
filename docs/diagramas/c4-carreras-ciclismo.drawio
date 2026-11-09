@@ -1,0 +1,375 @@
+<mxfile host="app.diagrams.net" type="device">
+<diagram name="C1 - Contexto" id="c1">
+<mxGraphModel dx="1600" dy="1000" grid="1" page="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t" value="&lt;b&gt;C1 · Diagrama de Contexto&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:13px'&gt;Sistema de Gestión de Carreras de Ciclismo&lt;/span&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;fontSize=20;fontColor=#1A1A1A;" vertex="1" parent="1">
+<mxGeometry x="40" y="10" width="900" height="60" as="geometry" />
+</mxCell>
+<mxCell id="vis" value="&lt;b style='font-size:14px'&gt;Visitante&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Cualquier persona, sin cuenta, que consulta carreras y resultados publicados." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="60" y="90" width="240" height="140" as="geometry" />
+</mxCell>
+<mxCell id="grp" value="Usuarios con cuenta (rol asignado en Keycloak)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#08427B;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#08427B;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="40" y="260" width="280" height="720" as="geometry" />
+</mxCell>
+<mxCell id="cic" value="&lt;b style='font-size:14px'&gt;Ciclista&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Se registra, completa su perfil y se inscribe a carreras pagando la inscripción. Corre con un chip de cronometraje." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="60" y="295" width="240" height="140" as="geometry" />
+</mxCell>
+<mxCell id="org" value="&lt;b style='font-size:14px'&gt;Organizador&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Gestiona carreras, circuitos y ciclistas. Registra pagos en efectivo o transferencia." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="60" y="465" width="240" height="140" as="geometry" />
+</mxCell>
+<mxCell id="chip" value="&lt;b style='font-size:14px'&gt;Chip de cronometraje&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Dispositivo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Chip del ciclista. Envía lecturas con el id del ciclista, coordenadas y hora (salida, checkpoints y llegada). Se simula con Swagger o Postman." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="60" y="635" width="240" height="140" as="geometry" />
+</mxCell>
+<mxCell id="adm" value="&lt;b style='font-size:14px'&gt;Administrador&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Tiene la última palabra: aprueba cambios de carreras, tiempos (incluidos los que quedan en revisión) y pagos manuales. Crea las cuentas del staff." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="60" y="805" width="240" height="140" as="geometry" />
+</mxCell>
+<mxCell id="sys" value="&lt;b style='font-size:14px'&gt;Sistema de Gestión de Carreras de Ciclismo&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Software System]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Gestiona carreras, circuitos, categorías, inscripciones, cobros y resultados. Cronometra automáticamente con las lecturas de los chips y calcula posiciones y diferencias de tiempo por categoría." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1168BD;strokeColor=#0B4884;fontColor=#FFFFFF;fontSize=12;spacing=10;" vertex="1" parent="1">
+<mxGeometry x="820" y="500" width="440" height="240" as="geometry" />
+</mxCell>
+<mxCell id="kc" value="&lt;b style='font-size:14px'&gt;Keycloak&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Identity Provider. Autentica usuarios y emite tokens JWT con sus roles." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="40" y="1180" width="300" height="150" as="geometry" />
+</mxCell>
+<mxCell id="mp" value="&lt;b style='font-size:14px'&gt;Mercado Pago&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Plataforma de pagos (sandbox). Procesa cobros y reembolsos." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1580" y="300" width="300" height="170" as="geometry" />
+</mxCell>
+<mxCell id="osrm" value="&lt;b style='font-size:14px'&gt;OSRM&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;API pública de ruteo sobre OpenStreetMap. Traza el circuito (por calles) y calcula su distancia." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1580" y="760" width="300" height="170" as="geometry" />
+</mxCell>
+<mxCell id="lg_t" value="&lt;b&gt;Referencias&lt;/b&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="1580" y="1150" width="200" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg0" value="" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1580" y="1178" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt0" value="Persona" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="1624" y="1182" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg1" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#1168BD;strokeColor=#0B4884;fontColor=#FFFFFF;fontSize=12;spacing=10;" vertex="1" parent="1">
+<mxGeometry x="1580" y="1212" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt1" value="Sistema propio" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="1624" y="1216" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg2" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1580" y="1246" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt2" value="Sistema externo" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="1624" y="1250" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lgte" value="Relación: qué hace [protocolo]" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="1624" y="1282" width="240" height="20" as="geometry" />
+</mxCell>
+<mxCell id="e1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.125;" edge="1" parent="1" value="Consulta carreras y resultados&lt;br&gt;publicados [HTTPS/JSON]" source="vis" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.3125;" edge="1" parent="1" value="Completa su perfil, se inscribe,&lt;br&gt;paga y cancela [HTTPS/JSON]" source="cic" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" parent="1" value="Gestiona carreras, circuitos y ciclistas;&lt;br&gt;registra pagos manuales [HTTPS/JSON]" source="org" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.6875;" edge="1" parent="1" value="Envía lecturas: id del ciclista,&lt;br&gt;coordenadas y hora [HTTPS/JSON]" source="chip" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e5" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.875;" edge="1" parent="1" value="Aprueba carreras, tiempos&lt;br&gt;y pagos manuales [HTTPS/JSON]" source="adm" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e6" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=1.0;entryX=0.7;entryY=0.0;" edge="1" parent="1" value="Inician sesión y obtienen el JWT; el chip, con&lt;br&gt;credenciales de servicio; el ciclista se auto-registra [OIDC]" source="grp" target="kc">
+<mxGeometry x="0.4" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e7" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.2083;exitY=1.0;entryX=0.2333;entryY=0.0;" edge="1" parent="1" value="Crea las cuentas&lt;br&gt;del staff [consola&lt;br&gt;de Keycloak]" source="adm" target="kc">
+<mxGeometry x="-0.4" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e8" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.1818;exitY=1.0;entryX=1.0;entryY=0.4667;" edge="1" parent="1" value="Valida la firma de los tokens&lt;br&gt;[JWKS, HTTPS]" source="sys" target="kc">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e9" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.1667;entryX=0.0;entryY=0.2941;" edge="1" parent="1" value="Crea cobros y reembolsos&lt;br&gt;[HTTPS/JSON]" source="sys" target="mp">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e10" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.8235;entryX=1.0;entryY=0.4167;" edge="1" parent="1" value="Notifica el estado del pago&lt;br&gt;(webhook) [HTTPS/JSON]" source="mp" target="sys">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e11" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.7917;entryX=0.0;entryY=0.5;" edge="1" parent="1" value="Traza el circuito y calcula&lt;br&gt;su distancia [HTTPS/JSON]" source="sys" target="osrm">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="lg_ed" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1580" y="1290" as="sourcePoint" />
+<mxPoint x="1614" y="1290" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+<diagram name="C2 - Contenedores" id="c2">
+<mxGraphModel dx="1600" dy="1000" grid="1" page="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t" value="&lt;b&gt;C2 · Diagrama de Contenedores&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:13px'&gt;Sistema de Gestión de Carreras de Ciclismo&lt;/span&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;fontSize=20;fontColor=#1A1A1A;" vertex="1" parent="1">
+<mxGeometry x="40" y="10" width="900" height="60" as="geometry" />
+</mxCell>
+<mxCell id="vis" value="&lt;b style='font-size:14px'&gt;Visitante&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Sin cuenta." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="100" y="100" width="220" height="110" as="geometry" />
+</mxCell>
+<mxCell id="grp" value="Usuarios con cuenta (rol asignado en Keycloak)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#08427B;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontColor=#08427B;fontSize=12;" vertex="1" parent="1">
+<mxGeometry x="620" y="90" width="1120" height="190" as="geometry" />
+</mxCell>
+<mxCell id="u0" value="&lt;b style='font-size:14px'&gt;Ciclista&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="650" y="130" width="240" height="110" as="geometry" />
+</mxCell>
+<mxCell id="u1" value="&lt;b style='font-size:14px'&gt;Organizador&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="920" y="130" width="240" height="110" as="geometry" />
+</mxCell>
+<mxCell id="u2" value="&lt;b style='font-size:14px'&gt;Chip de cronometraje&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Dispositivo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Envía lecturas con id, coordenadas y hora." style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1190" y="130" width="240" height="110" as="geometry" />
+</mxCell>
+<mxCell id="u3" value="&lt;b style='font-size:14px'&gt;Administrador&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Persona]&lt;/span&gt;" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1460" y="130" width="240" height="110" as="geometry" />
+</mxCell>
+<mxCell id="kc" value="&lt;b style='font-size:14px'&gt;Keycloak&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo: Keycloak]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Identity Provider: usuarios, roles y emisión de JWT (OIDC). Corre como contenedor en Docker Compose." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2040" y="90" width="330" height="190" as="geometry" />
+</mxCell>
+<mxCell id="kcdb" value="&lt;b style='font-size:13px'&gt;keycloak-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="2520" y="120" width="190" height="130" as="geometry" />
+</mxCell>
+<mxCell id="bnd" value="&lt;b&gt;Sistema de Gestión de Carreras de Ciclismo&lt;/b&gt;&lt;br&gt;[Software System]" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;fillColor=none;strokeColor=#5A5A5A;verticalAlign=bottom;align=left;spacingLeft=12;spacingBottom=8;fontColor=#3A3A3A;fontSize=13;" vertex="1" parent="1">
+<mxGeometry x="440" y="360" width="1840" height="1160" as="geometry" />
+</mxCell>
+<mxCell id="gw" value="&lt;b style='font-size:14px'&gt;API Gateway&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Spring Cloud Gateway]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Punto de entrada único. Enruta a cada microservicio y valida el JWT y el rol (Security Filter). Deja públicas las consultas y el webhook." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1180" y="400" width="380" height="170" as="geometry" />
+</mxCell>
+<mxCell id="ngk" value="&lt;b style='font-size:13px'&gt;Túnel ngrok&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: ngrok agent]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Publica el Gateway en una URL fija de Internet para que Mercado Pago pueda enviar el webhook." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1800" y="440" width="280" height="150" as="geometry" />
+</mxCell>
+<mxCell id="car" value="&lt;b style='font-size:13px'&gt;ms-carreras&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Java · Spring Boot]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Circuitos (trazado y distancia vía OSRM, puntos de control), carreras, categorías y tandas de largada. Aprobación de cambios por el admin." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="560" y="760" width="260" height="210" as="geometry" />
+</mxCell>
+<mxCell id="res" value="&lt;b style='font-size:13px'&gt;ms-resultados&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Java · Spring Boot]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Recibe las lecturas de los chips y cronometra: salida, checkpoints y llegada. Calcula posiciones y diferencias por categoría. Valida contra el circuito y publica." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1010" y="760" width="260" height="210" as="geometry" />
+</mxCell>
+<mxCell id="ins" value="&lt;b style='font-size:13px'&gt;ms-inscripciones&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Java · Spring Boot]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Perfil del ciclista. Inscripción con asignación de categoría y dorsal. Vencimiento 48 h y cancelación 72 h." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1460" y="760" width="260" height="210" as="geometry" />
+</mxCell>
+<mxCell id="pag" value="&lt;b style='font-size:13px'&gt;ms-pagos&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: Java · Spring Boot]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Cobros con Mercado Pago y manuales. Validación del admin. Reembolsos por el mismo medio." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1940" y="760" width="260" height="210" as="geometry" />
+</mxCell>
+<mxCell id="db_car" value="&lt;b style='font-size:13px'&gt;carreras-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="580" y="1120" width="190" height="130" as="geometry" />
+</mxCell>
+<mxCell id="db_res" value="&lt;b style='font-size:13px'&gt;resultados-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="1030" y="1120" width="190" height="130" as="geometry" />
+</mxCell>
+<mxCell id="db_ins" value="&lt;b style='font-size:13px'&gt;inscripciones-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="1480" y="1120" width="190" height="130" as="geometry" />
+</mxCell>
+<mxCell id="db_pag" value="&lt;b style='font-size:13px'&gt;pagos-db&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Container: PostgreSQL]&lt;/span&gt;" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="1960" y="1120" width="190" height="130" as="geometry" />
+</mxCell>
+<mxCell id="lib" value="&lt;b style='font-size:14px'&gt;commons (JAR)&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Librería: Maven]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Formato estándar de errores, manejo global de excepciones y conversión de roles de Keycloak para Spring Security." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;dashed=1;fillColor=#DCEBFA;strokeColor=#438DD5;fontColor=#0B2E52;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="1220" y="1350" width="380" height="130" as="geometry" />
+</mxCell>
+<mxCell id="osrm" value="&lt;b style='font-size:14px'&gt;OSRM&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;API pública de ruteo (OpenStreetMap): traza el circuito por calles." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="40" y="780" width="270" height="150" as="geometry" />
+</mxCell>
+<mxCell id="mp" value="&lt;b style='font-size:14px'&gt;Mercado Pago&lt;/b&gt;&lt;br&gt;&lt;span style='font-size:11px'&gt;[Sistema externo]&lt;/span&gt;&lt;br&gt;&lt;br&gt;Plataforma de pagos (sandbox)." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2440" y="780" width="270" height="150" as="geometry" />
+</mxCell>
+<mxCell id="lbl_dep" value="&lt;i&gt;dependencia Maven (pom.xml)&lt;/i&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=center;fontSize=11;fontColor=#3A3A3A;labelBackgroundColor=#FFFFFF;" vertex="1" parent="1">
+<mxGeometry x="820" y="1288" width="200" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg_t" value="&lt;b&gt;Referencias&lt;/b&gt;" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1210" width="200" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg0" value="" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#08427B;strokeColor=#052E56;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1238" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt0" value="Persona" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1242" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg1" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1272" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt1" value="Contenedor propio" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1276" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg2" value="" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#8C8C8C;strokeColor=#6B6B6B;fontColor=#FFFFFF;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1306" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt2" value="Sistema externo" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1310" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg3" value="" style="shape=cylinder;whiteSpace=wrap;html=1;boundedLbl=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontSize=12;spacingTop=14;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1340" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt3" value="Base de datos" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1344" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lg4" value="" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;dashed=1;fillColor=#DCEBFA;strokeColor=#438DD5;fontColor=#0B2E52;fontSize=12;spacing=8;" vertex="1" parent="1">
+<mxGeometry x="2440" y="1374" width="34" height="24" as="geometry" />
+</mxCell>
+<mxCell id="lgt4" value="Librería (no se despliega)" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1378" width="190" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lgte" value="Relación: qué hace [protocolo]" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1410" width="240" height="20" as="geometry" />
+</mxCell>
+<mxCell id="lgte2" value="Dependencia Maven (en compilación)" style="text;html=1;fillColor=none;strokeColor=none;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;fontColor=#3A3A3A;" vertex="1" parent="1">
+<mxGeometry x="2484" y="1440" width="240" height="20" as="geometry" />
+</mxCell>
+<mxCell id="e1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1.0;entryX=0.0526;entryY=0.0;" edge="1" parent="1" value="Consulta carreras y resultados&lt;br&gt;publicados, sin token [HTTPS/JSON]" source="vis" target="gw">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.6071;exitY=1.0;entryX=0.3158;entryY=0.0;" edge="1" parent="1" value="Usan la API enviando su token JWT&lt;br&gt;(el chip envía sus lecturas) [HTTPS/JSON]" source="grp" target="gw">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.2632;entryX=0.0;entryY=0.2632;" edge="1" parent="1" value="Inician sesión y obtienen el JWT;&lt;br&gt;el ciclista se auto-registra [OIDC]" source="grp" target="kc">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.7727;entryX=0.0;entryY=0.7632;" edge="1" parent="1" value="Crea las cuentas del staff&lt;br&gt;[consola de Keycloak]" source="u3" target="kc">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e5" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" parent="1" value="Persiste&lt;br&gt;[JDBC]" source="kc" target="kcdb">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="e6" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.1765;entryX=0.2424;entryY=1.0;" edge="1" parent="1" value="Obtiene las claves públicas&lt;br&gt;para validar el JWT [JWKS]" source="gw" target="kc">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="r1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.1579;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Enruta /api/carreras/**&lt;br&gt;/api/circuitos/**&lt;br&gt;[HTTP/JSON]" source="gw" target="car">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="r2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.3684;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Enruta /api/resultados/**&lt;br&gt;/api/lecturas/**&lt;br&gt;[HTTP/JSON]" source="gw" target="res">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="r3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.6316;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Enruta /api/inscripciones/**&lt;br&gt;/api/ciclistas/**&lt;br&gt;[HTTP/JSON]" source="gw" target="ins">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="r4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.8421;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Enruta /api/pagos/**&lt;br&gt;[HTTP/JSON]" source="gw" target="pag">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="j1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9038;exitY=0.0;entryX=0.6061;entryY=1.0;" edge="1" parent="1" source="car" target="kc">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="795" y="725" />
+<mxPoint x="2240" y="725" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="j2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9038;exitY=0.0;entryX=0.6061;entryY=1.0;" edge="1" parent="1" source="res" target="kc">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1245" y="725" />
+<mxPoint x="2240" y="725" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="j3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9038;exitY=0.0;entryX=0.6061;entryY=1.0;" edge="1" parent="1" source="ins" target="kc">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1695" y="725" />
+<mxPoint x="2240" y="725" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="j4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9038;exitY=0.0;entryX=0.6061;entryY=1.0;" edge="1" parent="1" value="Validan el JWT con las&lt;br&gt;claves públicas [JWKS]" source="pag" target="kc">
+<mxGeometry x="0.486" relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2175" y="725" />
+<mxPoint x="2240" y="725" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="s1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.2857;entryX=1.0;entryY=0.2857;" edge="1" parent="1" value="Obtiene circuito, puntos de&lt;br&gt;control, tandas y categorías&lt;br&gt;[REST/JSON]" source="res" target="car">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="s2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.2857;entryX=0.0;entryY=0.2857;" edge="1" parent="1" value="Obtiene el padrón&lt;br&gt;de inscriptos&lt;br&gt;confirmados&lt;br&gt;[REST/JSON]" source="res" target="ins">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="s3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.2143;entryX=0.0;entryY=0.2143;" edge="1" parent="1" value="Pide cobros&lt;br&gt;y reembolsos&lt;br&gt;[REST/JSON]" source="ins" target="pag">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="s4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.7619;entryX=1.0;entryY=0.7619;" edge="1" parent="1" value="Avisa pago aprobado&lt;br&gt;(con reintentos)&lt;br&gt;[REST/JSON]" source="pag" target="ins">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="s5" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.1538;exitY=1.0;entryX=0.6923;entryY=1.0;" edge="1" parent="1" value="Consulta carrera, fecha,&lt;br&gt;precio y categorías [REST/JSON]" source="ins" target="car">
+<mxGeometry x="-0.593" relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1500" y="1020" />
+<mxPoint x="740" y="1020" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="x1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.4524;entryX=1.0;entryY=0.5;" edge="1" parent="1" value="Traza el circuito y calcula&lt;br&gt;su distancia&lt;br&gt;[HTTPS/JSON]" source="car" target="osrm">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.4524;entryX=0.0;entryY=0.5;" edge="1" parent="1" value="Crea cobros&lt;br&gt;y reembolsos&lt;br&gt;[HTTPS/JSON]" source="pag" target="mp">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.1481;exitY=0.0;entryX=1.0;entryY=0.6667;" edge="1" parent="1" value="Notifica el estado del pago&lt;br&gt;(webhook) a la URL pública [HTTPS]" source="mp" target="ngk">
+<mxGeometry x="-0.5" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.6765;" edge="1" parent="1" value="Reenvía&lt;br&gt;el webhook&lt;br&gt;[HTTP]" source="ngk" target="gw">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="d_car" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.4423;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Lee y escribe&lt;br&gt;[JDBC]" source="car" target="db_car">
+<mxGeometry x="0.45" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="d_res" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.4423;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Lee y escribe&lt;br&gt;[JDBC]" source="res" target="db_res">
+<mxGeometry x="0.45" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="d_ins" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.4423;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Lee y escribe&lt;br&gt;[JDBC]" source="ins" target="db_ins">
+<mxGeometry x="0.45" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="d_pag" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.4423;exitY=1.0;entryX=0.5;entryY=0.0;" edge="1" parent="1" value="Lee y escribe&lt;br&gt;[JDBC]" source="pag" target="db_pag">
+<mxGeometry x="0.45" relative="1" as="geometry" />
+</mxCell>
+<mxCell id="m1" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9231;exitY=1.0;entryX=0.3421;entryY=0.0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="car" target="lib">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="800" y="1300" />
+<mxPoint x="1350" y="1300" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="m2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9231;exitY=1.0;entryX=0.4474;entryY=0.0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="res" target="lib">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1250" y="1300" />
+<mxPoint x="1390" y="1300" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="m3" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9231;exitY=1.0;entryX=0.5526;entryY=0.0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="ins" target="lib">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="1700" y="1300" />
+<mxPoint x="1430" y="1300" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="m4" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;exitX=0.9231;exitY=1.0;entryX=0.6579;entryY=0.0;dashed=1;dashPattern=6 4;" edge="1" parent="1" source="pag" target="lib">
+<mxGeometry relative="1" as="geometry">
+<Array as="points">
+<mxPoint x="2180" y="1300" />
+<mxPoint x="1470" y="1300" />
+</Array>
+</mxGeometry>
+</mxCell>
+<mxCell id="lg_ed" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="2440" y="1418" as="sourcePoint" />
+<mxPoint x="2474" y="1418" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="lg_ed2" style="html=1;endArrow=block;strokeColor=#707070;labelBackgroundColor=#FFFFFF;dashed=1;dashPattern=6 4;" edge="1" parent="1">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="2440" y="1448" as="sourcePoint" />
+<mxPoint x="2474" y="1448" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

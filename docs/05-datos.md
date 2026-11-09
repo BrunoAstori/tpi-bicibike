@@ -1,0 +1,63 @@
+# Modelo de datos
+
+Diagrama Entidad-Relación: `diagramas/der.puml` (imagen: `diagramas/der.png`). Notación: `<<PK>>` clave primaria, `<<FK>>` clave foránea, `<<UK>>` única, `<<REF>>` referencia lógica a otra base (sin FK física, se valida por API).
+
+Cuatro bases PostgreSQL, una por microservicio. Cada microservicio es el único dueño de su base. La base de Keycloak (keycloak-db) la administra Keycloak.
+
+## carreras-db (ms-carreras)
+| Entidad | Contenido | Claves y restricciones |
+|---|---|---|
+| circuito | nombre, distancia_km, trazado (texto devuelto por OSRM), fecha_trazado | PK id |
+| punto_control | circuito, orden, tipo (SALIDA, CHECKPOINT, LLEGADA), latitud, longitud | FK circuito_id; UK (circuito_id, orden) |
+| carrera | circuito, nombre, fecha, precio, tiempo_limite_min, estado (BORRADOR, PUBLICADA) | FK circuito_id |
+| tanda | carrera, número, hora_largada | FK carrera_id; UK (carrera_id, numero) |
+| categoria | carrera, tanda, nombre, género, edad_min, edad_max, dorsal_desde, dorsal_hasta | FK carrera_id, tanda_id |
+| cambio_carrera | carrera, datos_propuestos (jsonb), estado, quién y cuándo lo pidió y resolvió | FK carrera_id (solo si se implementa F20) |
+
+Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; carrera 1 – 1..N tanda; carrera 1 – 1..N categoria; tanda 1 – 1..N categoria; carrera 1 – 0..N cambio_carrera.
+
+## inscripciones-db (ms-inscripciones)
+| Entidad | Contenido | Claves y restricciones |
+|---|---|---|
+| ciclista | keycloak_id, documento, nombre, apellido, fecha_nacimiento, género, email | UK keycloak_id; UK documento |
+| inscripcion | ciclista, carrera, categoría (id y nombre copiado), fecha_carrera, precio, dorsal, estado (PENDIENTE_PAGO, CONFIRMADA, VENCIDA, CANCELADA), fecha_inscripcion, vence_en, pago, fecha_cancelacion, con_reembolso | FK ciclista_id; REF carrera_id, categoria_id, pago_id; índices únicos parciales (solo estados activos): (carrera_id, ciclista_id) y (carrera_id, dorsal) |
+
+Cardinalidad: ciclista 1 – 0..N inscripcion.
+
+## pagos-db (ms-pagos)
+| Entidad | Contenido | Claves y restricciones |
+|---|---|---|
+| pago | inscripción, ciclista_keycloak_id, monto, medio (MERCADO_PAGO, EFECTIVO, TRANSFERENCIA), estado (PENDIENTE, APROBADO, RECHAZADO, REEMBOLSADO), ids de Mercado Pago, link_pago, fechas, registrado_por, validado_por | REF inscripcion_id; UK mp_payment_id |
+| reembolso | pago, monto, estado, mp_refund_id, fecha | FK pago_id, UK (un reembolso por pago) |
+| notificacion_webhook | aviso recibido de Mercado Pago, si fue procesado | UK mp_notification_id (idempotencia) |
+| aviso_confirmacion | aviso pendiente a ms-inscripciones de pago aprobado, intentos, próximo intento | FK pago_id |
+
+Cardinalidades: pago 1 – 0..1 reembolso; pago 1 – 0..N aviso_confirmacion.
+
+## resultados-db (ms-resultados)
+| Entidad | Contenido | Claves y restricciones |
+|---|---|---|
+| cronometraje_carrera | estado del cronometraje (ABIERTO, CERRADO, PUBLICADO), copia de fecha, distancia y tiempo límite | PK = carrera_id (REF) |
+| punto_control_copia | copia de los puntos de control del circuito | FK carrera_id; UK (carrera_id, orden) |
+| participante | copia del padrón: ciclista, inscripción, dorsal, nombre, categoría, hora de largada de la tanda | FK carrera_id; UK (carrera_id, ciclista_id); UK (carrera_id, dorsal) |
+| lectura | participante, punto_orden, tipo, latitud, longitud, momento, recibida_en, fuera_de_orden | FK participante_id; UK (participante_id, punto_orden) |
+| tiempo | salida, llegada, tiempo_total_seg, velocidad_kmh, estado (EN_CARRERA, VALIDADO, EN_REVISION, DNF, DNS, DESCARTADO), observaciones, revisión | FK participante_id, UK |
+| resultado_publicado | posición, tiempo, dif_anterior_seg, dif_primero_seg, condición, categoría | FK carrera_id, participante_id (UK) |
+
+Cardinalidades: cronometraje_carrera 1 – 1..N punto_control_copia; 1 – 0..N participante; 1 – 0..N resultado_publicado. participante 1 – 0..N lectura; 1 – 0..1 tiempo; 1 – 0..1 resultado_publicado.
+
+## Decisiones de persistencia
+1. **Una base por microservicio**: cada servicio evoluciona y falla sin afectar los datos de otro; queda claro quién es dueño de cada dato.
+2. **Referencias lógicas** en lugar de FK entre bases: la existencia de datos de otro servicio se valida por su API.
+3. **Copias en el momento de uso**: la inscripción guarda nombre de categoría, fecha y precio; ms-resultados copia el padrón y los puntos de control al abrir el cronometraje. Un cambio posterior no altera la historia y el día de la carrera ms-resultados funciona aunque otros servicios no respondan.
+4. **Restricciones únicas que hacen cumplir reglas**: dorsal único por carrera, una lectura por punto y participante (las repetidas se ignoran), un tiempo por participante, `mp_payment_id` y `mp_notification_id` únicos (webhook idempotente). Una sola inscripción activa por ciclista y carrera con índices únicos parciales de PostgreSQL (estados PENDIENTE_PAGO y CONFIRMADA), creados por script SQL.
+5. **Estados como texto** (enums de Java guardados como varchar).
+6. **Fechas con zona horaria** (timestamptz) y tiempos en segundos.
+7. **Resultados publicados guardados aparte** (`resultado_publicado`) para que sean inmutables.
+8. **Spring Data JPA**; el esquema lo genera JPA desde las entidades y los datos de prueba se cargan con scripts SQL al iniciar.
+
+## Datos iniciales (scripts SQL)
+- "Carrera de hoy" (fecha = CURRENT_DATE) con circuito, categorías, tanda e inscriptos CONFIRMADOS, y su padrón en ms-resultados. Necesaria para probar el cronometraje en vivo.
+- Una inscripción PENDIENTE_PAGO con vencimiento pasado (prueba de RN06).
+- Una inscripción CONFIRMADA en una carrera que empieza en menos de 72 h (cancelación sin reembolso).
+- Los ids deben coincidir entre los scripts de cada base y los usuarios del realm de Keycloak (ciclista1, ciclista2, organizador1, admin1).

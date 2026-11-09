@@ -1,0 +1,74 @@
+@startuml C2-Contenedores
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_WITH_LEGEND()
+
+title C2 - Diagrama de Contenedores: Sistema de Gestión de Carreras de Ciclismo
+
+Person(visitante, "Visitante", "Sin cuenta.")
+Boundary(usuarios, "Usuarios con cuenta (rol asignado en Keycloak)") {
+  Person(ciclista, "Ciclista", "")
+  Person(organizador, "Organizador", "")
+  Person(chip, "Chip de cronometraje", "Dispositivo. Envía lecturas con id, coordenadas y hora.")
+  Person(admin, "Administrador", "")
+}
+
+Container_Ext(keycloak, "Keycloak", "Keycloak (contenedor en Docker Compose)", "Identity Provider: usuarios, roles y emisión de JWT (OIDC).")
+ContainerDb_Ext(keycloakdb, "keycloak-db", "PostgreSQL", "Datos de Keycloak.")
+System_Ext(mp, "Mercado Pago", "Plataforma de pagos (sandbox).")
+System_Ext(osrm, "OSRM", "API pública de ruteo (OpenStreetMap): traza el circuito por calles.")
+
+System_Boundary(sistema, "Sistema de Gestión de Carreras de Ciclismo") {
+  Container(gateway, "API Gateway", "Java 25, Spring Boot 4.1.2, Spring Cloud Gateway", "Punto de entrada único. Enruta a cada microservicio y valida el JWT y el rol (Security Filter). Deja públicas las consultas y el webhook.")
+  Container(ngrok, "Túnel ngrok", "ngrok agent", "Publica el Gateway en una URL fija de Internet para que Mercado Pago pueda enviar el webhook.")
+
+  Container(carreras, "ms-carreras", "Java 25, Spring Boot 4.1.2", "Circuitos (trazado y distancia vía OSRM, puntos de control), carreras, categorías y tandas de largada. Aprobación de cambios por el admin.")
+  Container(resultados, "ms-resultados", "Java 25, Spring Boot 4.1.2", "Recibe las lecturas de los chips y cronometra: salida, checkpoints y llegada. Calcula posiciones y diferencias por categoría. Valida contra el circuito y publica.")
+  Container(inscripciones, "ms-inscripciones", "Java 25, Spring Boot 4.1.2", "Perfil del ciclista. Inscripción con asignación de categoría y dorsal. Vencimiento 48 h y cancelación con reembolso hasta 72 h antes.")
+  Container(pagos, "ms-pagos", "Java 25, Spring Boot 4.1.2", "Cobros con Mercado Pago y manuales. Validación del admin. Reembolsos por el mismo medio.")
+
+  ContainerDb(carrerasdb, "carreras-db", "PostgreSQL", "Circuitos, carreras, categorías y tandas.")
+  ContainerDb(resultadosdb, "resultados-db", "PostgreSQL", "Lecturas, tiempos y clasificaciones.")
+  ContainerDb(inscripcionesdb, "inscripciones-db", "PostgreSQL", "Ciclistas e inscripciones.")
+  ContainerDb(pagosdb, "pagos-db", "PostgreSQL", "Pagos y reembolsos.")
+
+  Container(commons, "commons (JAR)", "Librería Maven (no se despliega)", "Formato estándar de errores, manejo global de excepciones y conversión de roles de Keycloak para Spring Security.")
+}
+
+Rel(visitante, gateway, "Consulta carreras y resultados publicados, sin token", "HTTPS/JSON")
+Rel(usuarios, gateway, "Usan la API enviando su token JWT (el chip envía sus lecturas)", "HTTPS/JSON")
+Rel(usuarios, keycloak, "Inician sesión y obtienen el JWT; el ciclista se auto-registra", "OIDC")
+Rel(admin, keycloak, "Crea las cuentas del staff", "Consola de Keycloak")
+Rel(keycloak, keycloakdb, "Persiste", "JDBC")
+
+Rel(gateway, keycloak, "Obtiene las claves públicas para validar el JWT", "JWKS")
+Rel(gateway, carreras, "Enruta /api/carreras/** y /api/circuitos/**", "HTTP/JSON")
+Rel(gateway, resultados, "Enruta /api/resultados/** y /api/lecturas/**", "HTTP/JSON")
+Rel(gateway, inscripciones, "Enruta /api/inscripciones/** y /api/ciclistas/**", "HTTP/JSON")
+Rel(gateway, pagos, "Enruta /api/pagos/**", "HTTP/JSON")
+
+Rel(carreras, keycloak, "Valida el JWT con las claves públicas", "JWKS")
+Rel(resultados, keycloak, "Valida el JWT con las claves públicas", "JWKS")
+Rel(inscripciones, keycloak, "Valida el JWT con las claves públicas", "JWKS")
+Rel(pagos, keycloak, "Valida el JWT con las claves públicas", "JWKS")
+
+Rel(resultados, carreras, "Obtiene circuito, puntos de control, tandas y categorías", "REST/JSON")
+Rel(resultados, inscripciones, "Obtiene el padrón de inscriptos confirmados", "REST/JSON")
+Rel(inscripciones, carreras, "Consulta carrera, fecha, precio y categorías", "REST/JSON")
+Rel(inscripciones, pagos, "Pide cobros y reembolsos", "REST/JSON")
+Rel(pagos, inscripciones, "Avisa pago aprobado (con reintentos)", "REST/JSON")
+
+Rel(carreras, osrm, "Traza el circuito y calcula su distancia", "HTTPS/JSON")
+Rel(pagos, mp, "Crea cobros y reembolsos", "HTTPS/JSON")
+Rel(mp, ngrok, "Notifica el estado del pago (webhook) a la URL pública", "HTTPS")
+Rel(ngrok, gateway, "Reenvía el webhook", "HTTP")
+
+Rel(carreras, carrerasdb, "Lee y escribe", "JDBC")
+Rel(resultados, resultadosdb, "Lee y escribe", "JDBC")
+Rel(inscripciones, inscripcionesdb, "Lee y escribe", "JDBC")
+Rel(pagos, pagosdb, "Lee y escribe", "JDBC")
+
+Rel(carreras, commons, "Dependencia Maven (pom.xml)")
+Rel(resultados, commons, "Dependencia Maven (pom.xml)")
+Rel(inscripciones, commons, "Dependencia Maven (pom.xml)")
+Rel(pagos, commons, "Dependencia Maven (pom.xml)")
+@enduml
