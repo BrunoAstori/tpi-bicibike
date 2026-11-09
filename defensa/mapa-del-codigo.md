@@ -10,6 +10,7 @@ Completar a medida que se programa (Claude Code lo actualiza al terminar cada et
 | RN03 Sin inscripción duplicada | ms-inscripciones | | |
 | RN04 Asignación de categoría | ms-inscripciones | | |
 | RN05 Asignación de dorsal | ms-inscripciones | | |
+| D22 Categorías sin superposición de edad | ms-carreras | (etapa 3) | (etapa 3) |
 | RN06 Vencimiento 48 h | ms-inscripciones | | |
 | RN07 Verificación del webhook e idempotencia | ms-pagos | | |
 | RN08 Confirmación de la inscripción | ms-inscripciones | | |

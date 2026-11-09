@@ -11,7 +11,7 @@ Cuatro bases PostgreSQL, una por microservicio. Cada microservicio es el único 
 | punto_control | circuito, orden, tipo (SALIDA, CHECKPOINT, LLEGADA), latitud, longitud | FK circuito_id; UK (circuito_id, orden) |
 | carrera | circuito, nombre, fecha, precio, tiempo_limite_min, estado (BORRADOR, PUBLICADA) | FK circuito_id |
 | tanda | carrera, número, hora_largada | FK carrera_id; UK (carrera_id, numero) |
-| categoria | carrera, tanda, nombre, género, edad_min, edad_max, dorsal_desde, dorsal_hasta | FK carrera_id, tanda_id |
+| categoria | carrera, tanda, nombre, género (M, F), edad_min, edad_max (99 = sin tope, para categorías como 60+ o 45+), dorsal_desde, dorsal_hasta | FK carrera_id, tanda_id |
 | cambio_carrera | carrera, datos_propuestos (jsonb), estado, quién y cuándo lo pidió y resolvió | FK carrera_id (solo si se implementa F20) |
 
 Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; carrera 1 – 1..N tanda; carrera 1 – 1..N categoria; tanda 1 – 1..N categoria; carrera 1 – 0..N cambio_carrera.
@@ -19,7 +19,7 @@ Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; 
 ## inscripciones-db (ms-inscripciones)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
-| ciclista | keycloak_id, documento, nombre, apellido, fecha_nacimiento, género, email | UK keycloak_id; UK documento |
+| ciclista | keycloak_id, documento, nombre, apellido, fecha_nacimiento, género (M, F), email | UK keycloak_id; UK documento |
 | inscripcion | ciclista, carrera, categoría (id y nombre copiado), fecha_carrera, precio, dorsal, estado (PENDIENTE_PAGO, CONFIRMADA, VENCIDA, CANCELADA), fecha_inscripcion, vence_en, pago, fecha_cancelacion, con_reembolso | FK ciclista_id; REF carrera_id, categoria_id, pago_id; índices únicos parciales (solo estados activos): (carrera_id, ciclista_id) y (carrera_id, dorsal) |
 
 Cardinalidad: ciclista 1 – 0..N inscripcion.
@@ -57,7 +57,8 @@ Cardinalidades: cronometraje_carrera 1 – 1..N punto_control_copia; 1 – 0..N 
 8. **Spring Data JPA**; el esquema lo genera JPA desde las entidades y los datos de prueba se cargan con scripts SQL al iniciar.
 
 ## Datos iniciales (scripts SQL)
-- "Carrera de hoy" (fecha = CURRENT_DATE) con circuito, categorías, tanda e inscriptos CONFIRMADOS, y su padrón en ms-resultados. Necesaria para probar el cronometraje en vivo.
+- "Carrera de hoy" (fecha = CURRENT_DATE) con circuito, categorías (las de la tabla D21 de `docs/00-decisiones.md`), tanda e inscriptos CONFIRMADOS, y su padrón en ms-resultados. Necesaria para probar el cronometraje en vivo.
+- Los ciclistas A, B y C de la comprobación C5 son ciclista1, ciclista2 y ciclista3, los tres en la categoría Elite / Sub23 (género M, 19–29 años al 31/12, dorsales 1–99). Tienen que estar en la misma categoría para que C6 muestre la clasificación con diferencias.
 - Una inscripción PENDIENTE_PAGO con vencimiento pasado (prueba de RN06).
 - Una inscripción CONFIRMADA en una carrera que empieza en menos de 72 h (cancelación sin reembolso).
-- Los ids deben coincidir entre los scripts de cada base y los usuarios del realm de Keycloak (ciclista1, ciclista2, organizador1, admin1).
+- Los ids deben coincidir entre los scripts de cada base y los usuarios del realm de Keycloak (ciclista1, ciclista2, ciclista3, organizador1, admin1).

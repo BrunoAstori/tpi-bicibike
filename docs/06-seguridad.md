@@ -45,7 +45,7 @@
 - **Gateway**: no usa `commons` (WebFlux, D11). Para que sus 401 y 403 tengan este formato hay que configurarlo aparte en la etapa 7.
 
 ## Cómo comprobarlo
-Usuarios de prueba: ciclista1, ciclista2, organizador1, admin1, más el cliente chip-cronometraje. Gateway `http://localhost:8080`, Keycloak `http://localhost:8180`.
+Usuarios de prueba: ciclista1, ciclista2, ciclista3, organizador1, admin1, más el cliente chip-cronometraje. Gateway `http://localhost:8080`, Keycloak `http://localhost:8180`.
 
 Token de usuario: `POST {{keycloakUrl}}/realms/carreras/protocol/openid-connect/token` con `grant_type=password`, `client_id=carreras-api`, `username`, `password`.
 Token del chip: mismo endpoint con `grant_type=client_credentials`, `client_id=chip-cronometraje`, `client_secret`.

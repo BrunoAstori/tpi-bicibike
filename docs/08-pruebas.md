@@ -9,7 +9,7 @@
 | Carpeta | Contenido |
 |---|---|
 | 00 Autenticación | Tokens de ciclista1, ciclista2, organizador1, admin1 y del chip |
-| 01 Preparación de la carrera | Circuito con OSRM, carrera, tandas, categorías, publicación, consulta pública |
+| 01 Preparación de la carrera | Circuito con OSRM, carrera, tandas, categorías (de la tabla D21 de `docs/00-decisiones.md`, incluida la que le corresponde a ciclista1), publicación, consulta pública |
 | 02 Inscripción y pago | Perfil, inscripción, enlace de pago, pago en sandbox (paso manual), inscripción CONFIRMADA |
 | 03 Cronometraje | Lecturas de varios ciclistas en la "Carrera de hoy" y cierre del cronometraje |
 | 04 Revisión y resultados | Tiempos en revisión, validación/descarte, preliminar, publicación, consulta pública |
@@ -51,7 +51,7 @@ Ver `docs/05-datos.md`: "Carrera de hoy" con confirmados, inscripción con venci
 | Carrera no publicada o inscripción cerrada | 409 | RN01 |
 | Perfil incompleto | 422 | RN02 |
 | Inscripción duplicada | 409 | RN03 |
-| Sin categoría para edad/género | 422 | RN04 |
+| Sin categoría para edad/género: ciclista menor de 15 al 31/12 (nacido en 2012 o después si la carrera es en 2026) | 422 | RN04 |
 | Inscripción impaga vencida | VENCIDA, dorsal liberado | F08, RN06 |
 | Cancelación con menos de 72 h | CANCELADA sin reembolso | RN09 |
 | Lectura sin inscripción confirmada hoy | 422 | RN11 |
