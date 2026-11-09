@@ -1,0 +1,130 @@
+@startuml proceso-principal
+' Proceso principal: de la inscripción a la publicación de resultados
+' Diagrama de actividad con carriles (swimlanes), siguiendo la lógica BPMN:
+' inicio/fin = eventos, rombos = gateways exclusivos, carriles = participantes.
+' Cada tarea indica entre corchetes el paso (P), la funcionalidad (F) y la regla (RN).
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #333333
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityDiamondBorderColor #333333
+skinparam SwimlaneBorderColor #555555
+skinparam SwimlaneTitleFontStyle bold
+skinparam ArrowColor #333333
+skinparam NoteBackgroundColor #FFFDE7
+skinparam NoteBorderColor #C8B900
+
+title Proceso principal: de la inscripción a la publicación de resultados
+
+|Ciclista|
+start
+note right
+  Evento inicial: el ciclista quiere
+  inscribirse en una carrera publicada.
+  Precondición (P0): circuito trazado
+  con OSRM y carrera publicada (F02, F03, RN10)
+end note
+:P1 · Solicitar inscripción
+[F04, F05];
+
+|Sistema · ms-inscripciones|
+:P2 · Validar carrera, perfil y duplicados,
+asignar categoría y dorsal
+[F05, RN01–RN05];
+if (¿Inscripción válida?) then (no)
+  |Ciclista|
+  :Recibe el rechazo (409 / 422);
+  stop
+else (sí)
+  |Sistema · ms-inscripciones|
+  :P3 · Registrar inscripción PENDIENTE_PAGO
+  [F05];
+endif
+
+|Sistema · ms-pagos|
+:P4 · Crear preferencia de pago
+[F06];
+
+repeat
+  |Ciclista|
+  :P5 · Pagar en el checkout de Mercado Pago
+  [F06];
+  |Sistema · ms-inscripciones|
+  if (¿Pagó dentro de las 48 h?) then (no)
+    :P5a · Marcar VENCIDA y liberar dorsal
+    [F08, RN06];
+    stop
+  else (sí)
+  endif
+  |Mercado Pago|
+  :Procesar el pago y enviar el webhook;
+  |Sistema · ms-pagos|
+  :P6 · Verificar el pago consultando a Mercado Pago
+  [F07, RN07];
+repeat while (¿Pago aprobado?) is (no, reintenta) not (sí)
+
+|Sistema · ms-inscripciones|
+:P7 · Confirmar inscripción
+[F07, RN08];
+
+if (P8 · ¿Qué ocurre primero?) then (el ciclista cancela)
+  :P8a · Cancelar inscripción
+  [F09, RN09];
+  if (¿Faltan 72 h o más?) then (sí)
+    |Sistema · ms-pagos|
+    :P8b · Reembolsar por Mercado Pago
+    [F10];
+    stop
+  else (no)
+    |Sistema · ms-inscripciones|
+    :Cancelada sin reembolso;
+    stop
+  endif
+else (llega el día de la carrera)
+endif
+
+|Chip de cronometraje|
+:P9 · Enviar lecturas: id, latitud, longitud y hora
+(salida, checkpoints y llegada) [F11];
+
+|Sistema · ms-resultados|
+:P10 · Identificar la carrera y clasificar cada lectura
+[F11, RN11–RN14];
+note right
+  Las lecturas inválidas (sin inscripción
+  confirmada o fuera del circuito) se
+  rechazan con 422 sin cortar el proceso.
+end note
+
+if (P11 · ¿Llegada antes del tiempo límite?) then (no)
+  :Marcar DNF
+  [F13, RN17];
+else (sí)
+  :P12 · Calcular el tiempo y validar plausibilidad
+  [F12, RN15–RN16];
+  if (¿Tiempo consistente?) then (sí)
+    :Marcar VALIDADO;
+  else (no: EN_REVISION)
+    |Administrador|
+    :P13 · Revisar el tiempo:
+    validar, corregir o descartar [F15];
+  endif
+endif
+
+|Sistema · ms-resultados|
+:P14 · Calcular la clasificación por categoría
+[F14, RN18];
+
+|Administrador|
+:P15 · Publicar resultados
+[F16, RN19];
+note right
+  Resultado final: clasificación oficial
+  publicada; el visitante la consulta (F17).
+end note
+stop
+
+@enduml
