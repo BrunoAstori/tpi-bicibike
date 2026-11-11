@@ -60,7 +60,7 @@ Requisitos: Docker con Compose v2, JDK 25, Maven 3.9.
 Detener: `docker compose down`. Reiniciar desde cero (borra datos): `docker compose down -v`.
 
 ## Verificación de Keycloak
-Desde la raíz del repositorio, en Git Bash, con los contenedores levantados y `.env` creado:
+Desde la raíz del repositorio, con los contenedores levantados y `.env` creado. Primero en Git Bash:
 
 ```bash
 docker compose ps    # los seis servicios tienen que estar (healthy)
@@ -83,6 +83,39 @@ curl -s -X POST "$TOKEN_URL" -d grant_type=client_credentials -d client_id=chip-
 # Contraseña incorrecta: se espera 400 (invalid_grant)
 curl -s -o /dev/null -w "%{http_code}\n" -X POST "$TOKEN_URL" -d grant_type=password \
   -d client_id=carreras-api -d username=ciclista1 -d password=incorrecta
+```
+
+Los mismos comandos en PowerShell (Windows PowerShell 5.1 o PowerShell 7):
+
+```powershell
+docker compose ps    # los seis servicios tienen que estar (healthy)
+
+# Carga .env en variables de entorno (ignora comentarios y líneas vacías)
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+}
+$tokenUrl = "$env:KEYCLOAK_URL/realms/carreras/protocol/openid-connect/token"
+
+# Devuelve realm_access.roles del access_token (el JWT viene en base64url sin relleno)
+function Get-Roles($cuerpo) {
+  $token = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body $cuerpo).access_token
+  $payload = $token.Split('.')[1].Replace('-', '+').Replace('_', '/')
+  $payload += '=' * ((4 - $payload.Length % 4) % 4)
+  $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($payload)) | ConvertFrom-Json
+  $json.realm_access.roles
+}
+
+# Token de usuario (password grant). Se espera CICLISTA
+Get-Roles @{ grant_type = 'password'; client_id = 'carreras-api'; username = 'ciclista1'; password = $env:TEST_USER_PASSWORD }
+
+# Token del chip (client credentials). Se espera CHIP
+Get-Roles @{ grant_type = 'client_credentials'; client_id = 'chip-cronometraje'; client_secret = $env:CHIP_CLIENT_SECRET }
+
+# Contraseña incorrecta: se espera 400 (invalid_grant)
+try {
+  Invoke-WebRequest -UseBasicParsing -Method Post -Uri $tokenUrl `
+    -Body @{ grant_type = 'password'; client_id = 'carreras-api'; username = 'ciclista1'; password = 'incorrecta' }
+} catch { $_.Exception.Response.StatusCode.value__ }
 ```
 
 Para comprobar que el realm se importa solo: `docker compose down -v`, `docker compose up -d --wait` y repetir los comandos.
