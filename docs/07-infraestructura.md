@@ -18,7 +18,9 @@
 ## Contenedores (docker-compose.yml)
 - `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
 - `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
-- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados.
+- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081` para probarlo sin gateway.
+- Validación del JWT en cada servicio: `issuer-uri` (el `iss` exigido, `http://localhost:8180/realms/carreras`) y `jwk-set-uri` (las claves públicas, en `http://keycloak:8080/...` dentro de Docker). Con los dos, el servicio no necesita llegar a `localhost:8180` desde el contenedor.
+- Zona horaria: las imágenes de los servicios arrancan con `-Duser.timezone=America/Argentina/Cordoba` y los datos iniciales calculan "hoy" en hora de Córdoba (los contenedores están en UTC).
 - `api-gateway`: puerto 8080.
 - `ngrok`: túnel al gateway con dominio fijo.
 - Orden con `depends_on` + `condition: service_healthy`: bases → Keycloak → microservicios → gateway → ngrok. Red interna común; los servicios se llaman por nombre (`http://ms-carreras:8080`).
@@ -119,5 +121,88 @@ try {
 ```
 
 Para comprobar que el realm se importa solo: `docker compose down -v`, `docker compose up -d --wait` y repetir los comandos.
+
+## Verificación de ms-carreras
+Directo contra el servicio (`127.0.0.1:8081`, hasta la etapa 7), con `.env` cargado y `TOKEN_URL` / `$tokenUrl` definidos como en la sección anterior. Swagger: `http://localhost:8081/swagger-ui.html` (botón "Authorize" para pegar el token).
+
+En Git Bash:
+
+```bash
+MS=http://localhost:8081
+token() { curl -s -X POST "$TOKEN_URL" -d grant_type=password -d client_id=carreras-api \
+  -d username=$1 -d "password=$TEST_USER_PASSWORD" | sed -E 's/.*"access_token":"([^"]+)".*/\1/'; }
+ORG=$(token organizador1); CIC=$(token ciclista1)
+PUNTOS='[{"latitud":-31.428116,"longitud":-64.187623},{"latitud":-31.432679,"longitud":-64.179404},
+         {"latitud":-31.424677,"longitud":-64.176386},{"latitud":-31.428116,"longitud":-64.187623}]'
+
+# Sin token: 401 con el JSON de error estándar
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/circuitos -H 'Content-Type: application/json' -d '{}'
+
+# ciclista1 en un endpoint de organizador: 403
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/circuitos -H "Authorization: Bearer $CIC" \
+  -H 'Content-Type: application/json' -d '{}'
+
+# organizador1 crea un circuito con OSRM real: 201, Location y distanciaKm 5.366
+curl -s -i -X POST $MS/api/circuitos -H "Authorization: Bearer $ORG" -H 'Content-Type: application/json' \
+  -d "{\"nombre\":\"Vuelta al Parque\",\"puntos\":$PUNTOS}"
+
+# Punto en el mar: 502 (OSRM lo pega a una calle a kilómetros; el circuito no se guarda)
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/circuitos -H "Authorization: Bearer $ORG" -H 'Content-Type: application/json' \
+  -d '{"nombre":"Mar","puntos":[{"latitud":-35,"longitud":-40},{"latitud":-31.428116,"longitud":-64.187623}]}'
+
+# Carrera en borrador sobre el circuito 1, una categoría (201) y otra superpuesta (422, D22)
+CARRERA=$(curl -s -X POST $MS/api/carreras -H "Authorization: Bearer $ORG" -H 'Content-Type: application/json' \
+  -d "{\"circuitoId\":1,\"nombre\":\"Prueba\",\"fecha\":\"$(date -d '+7 days' +%F)\",\"precio\":12000,\"tiempoLimiteMin\":180}" \
+  | sed -E 's/^\{"id":([0-9]+).*/\1/')
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/carreras/$CARRERA/categorias -H "Authorization: Bearer $ORG" \
+  -H 'Content-Type: application/json' \
+  -d '{"nombre":"Elite / Sub23","genero":"M","edadMin":19,"edadMax":29,"dorsalDesde":1,"dorsalHasta":99}'
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/carreras/$CARRERA/categorias -H "Authorization: Bearer $ORG" \
+  -H 'Content-Type: application/json' \
+  -d '{"nombre":"Sub30","genero":"M","edadMin":25,"edadMax":32,"dorsalDesde":700,"dorsalHasta":749}'
+
+# Consulta pública, sin token: las tres carreras de los datos iniciales (y las que se publiquen)
+curl -s $MS/api/carreras
+```
+
+En PowerShell:
+
+```powershell
+$ms = 'http://localhost:8081'
+function Get-Token($usuario) {
+  (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'password'; client_id = 'carreras-api';
+    username = $usuario; password = $env:TEST_USER_PASSWORD }).access_token
+}
+# Muestra el código HTTP y el cuerpo, también cuando la respuesta es un error
+function Probar($metodo, $ruta, $token, $cuerpo) {
+  $headers = @{}
+  if ($token) { $headers.Authorization = "Bearer $token" }
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing -Method $metodo -Uri "$ms$ruta" -Headers $headers `
+      -ContentType 'application/json' -Body $cuerpo
+    "$($r.StatusCode) $($r.Content)"
+  } catch {
+    $respuesta = $_.Exception.Response
+    $texto = $_.ErrorDetails.Message
+    # Windows PowerShell 5.1 lo deja vacío si la respuesta viene por partes (chunked): se lee del stream
+    if (-not $texto) { $texto = (New-Object IO.StreamReader($respuesta.GetResponseStream())).ReadToEnd() }
+    "$([int]$respuesta.StatusCode) $texto"
+  }
+}
+$org = Get-Token organizador1; $cic = Get-Token ciclista1
+$puntos = '[{"latitud":-31.428116,"longitud":-64.187623},{"latitud":-31.432679,"longitud":-64.179404},' +
+          '{"latitud":-31.424677,"longitud":-64.176386},{"latitud":-31.428116,"longitud":-64.187623}]'
+
+Probar POST /api/circuitos $null '{}'                                        # 401
+Probar POST /api/circuitos $cic '{}'                                         # 403
+Probar POST /api/circuitos $org "{`"nombre`":`"Vuelta al Parque`",`"puntos`":$puntos}"   # 201, distanciaKm 5.366
+Probar POST /api/circuitos $org '{"nombre":"Mar","puntos":[{"latitud":-35,"longitud":-40},{"latitud":-31.428116,"longitud":-64.187623}]}'  # 502
+
+$fecha = (Get-Date).AddDays(7).ToString('yyyy-MM-dd')
+$carrera = (Probar POST /api/carreras $org "{`"circuitoId`":1,`"nombre`":`"Prueba`",`"fecha`":`"$fecha`",`"precio`":12000,`"tiempoLimiteMin`":180}").Substring(4) | ConvertFrom-Json
+Probar POST "/api/carreras/$($carrera.id)/categorias" $org '{"nombre":"Elite / Sub23","genero":"M","edadMin":19,"edadMax":29,"dorsalDesde":1,"dorsalHasta":99}'  # 201
+Probar POST "/api/carreras/$($carrera.id)/categorias" $org '{"nombre":"Sub30","genero":"M","edadMin":25,"edadMax":32,"dorsalDesde":700,"dorsalHasta":749}'        # 422 (D22)
+Probar GET /api/carreras                                                     # 200, sin token
+```
 
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.

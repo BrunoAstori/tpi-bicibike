@@ -1,0 +1,12 @@
+# Perfil docker (SPRING_PROFILES_ACTIVE=docker): dentro de la red de compose, los servicios se llaman por nombre.
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://db-carreras:5432/${DB_CARRERAS_NAME}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/realms/carreras/protocol/openid-connect/certs

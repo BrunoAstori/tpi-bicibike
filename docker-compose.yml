@@ -1,5 +1,5 @@
 # Infraestructura del sistema. Los valores salen de .env (ver .env.example).
-# Los microservicios y el gateway se agregan en las etapas siguientes.
+# Los demás microservicios y el gateway se agregan en las etapas siguientes.
 
 # Configuración común de las bases; cada una agrega sus credenciales, puerto y volumen.
 x-postgres: &postgres
@@ -104,6 +104,33 @@ services:
       interval: 10s
       timeout: 5s
       retries: 30
+      start_period: 30s
+
+  ms-carreras:
+    build: ./ms-carreras
+    depends_on:
+      db-carreras:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_CARRERAS_NAME: ${DB_CARRERAS_NAME}
+      DB_CARRERAS_USER: ${DB_CARRERAS_USER}
+      DB_CARRERAS_PASSWORD: ${DB_CARRERAS_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      OSRM_URL: ${OSRM_URL}
+    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      - red-interna
+    healthcheck:
+      # La imagen no trae curl: se consulta /actuator/health con bash, igual que en Keycloak.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
       start_period: 30s
 
 networks:

@@ -1,0 +1,35 @@
+# Perfil local (por defecto): el servicio corre desde el IDE contra los contenedores de docker compose.
+# Los valores por defecto coinciden con .env.example.
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ms-carreras
+  datasource:
+    url: jdbc:postgresql://localhost:5433/${DB_CARRERAS_NAME:carreras}
+    username: ${DB_CARRERAS_USER:carreras}
+    password: ${DB_CARRERAS_PASSWORD:carreras-dev}
+  jpa:
+    hibernate:
+      ddl-auto: update            # el esquema lo genera JPA desde las entidades (docs/05)
+    open-in-view: false
+    defer-datasource-initialization: true   # data.sql corre después de que Hibernate crea las tablas
+  sql:
+    init:
+      mode: always
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # issuer-uri: el "iss" que se exige en el token. jwk-set-uri: de dónde se bajan las claves públicas.
+          # Con los dos, el servicio no consulta a Keycloak al arrancar.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/carreras}
+          jwk-set-uri: http://localhost:8180/realms/carreras/protocol/openid-connect/certs
+
+# RN10: cliente de OSRM
+osrm:
+  url: ${OSRM_URL:https://router.project-osrm.org}
+  timeout: 5s
+  # OSRM mueve cada punto a la calle más cercana; si lo movió más que esto, el punto no está sobre una calle.
+  distancia-maxima-a-calle-metros: 100
