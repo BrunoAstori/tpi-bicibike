@@ -62,3 +62,15 @@ Cardinalidades: cronometraje_carrera 1 – 1..N punto_control_copia; 1 – 0..N 
 - Una inscripción PENDIENTE_PAGO con vencimiento pasado (prueba de RN06).
 - Una inscripción CONFIRMADA en una carrera que empieza en menos de 72 h (cancelación sin reembolso).
 - Los ids deben coincidir entre los scripts de cada base y los usuarios del realm de Keycloak (ciclista1, ciclista2, ciclista3, organizador1, admin1).
+
+### db-carreras (`ms-carreras/src/main/resources/data.sql`, hecho en la etapa 3)
+Se ejecuta en cada arranque y no duplica nada (ids fijos con `ON CONFLICT`). Las fechas se recalculan siempre a partir de "hoy" en hora de Córdoba.
+
+| Id | Qué es | Fecha | Tandas |
+|---|---|---|---|
+| Circuito 1 | Parque Sarmiento, cerrado (salida = llegada), 2 checkpoints, 5,366 km (de OSRM) | — | — |
+| Carrera 1 | "Carrera de hoy" (D18). Tiempo límite 900 min, para que no se cierre sola antes de la demo | hoy | 1: 08:00, todas las categorías |
+| Carrera 2 | "Carrera en dos días": cancelación sin reembolso (faltan menos de 72 h) | hoy + 2 | 2: 09:00, todas |
+| Carrera 3 | "Gran Fondo Córdoba", inscripciones abiertas | hoy + 30 | 3: 09:00 varones; 4: 09:05 damas |
+
+Las tres están PUBLICADAS y tienen las 13 categorías de D21. Id de la categoría = id de la carrera × 100 + número de fila de la tabla D21. Por ejemplo, Elite / Sub23 (fila 3) es 103, 203 y 303.

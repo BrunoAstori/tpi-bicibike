@@ -21,7 +21,7 @@ Operaciones sin endpoint: el vencimiento de inscripciones a las 48 h es una tare
 | ms-carreras | Cambios de carrera | GET | /api/carreras/cambios-pendientes | Listar los cambios de carreras pendientes de aprobación | Administrador |
 | ms-carreras | Cambios de carrera | PATCH | /api/carreras/{id}/cambios/{idCambio}/aprobacion | Aprobar un cambio de una carrera publicada | Administrador |
 | ms-carreras | Cambios de carrera | PATCH | /api/carreras/{id}/cambios/{idCambio}/rechazo | Rechazar un cambio de una carrera publicada | Administrador |
-| ms-carreras | Categorías | POST | /api/carreras/{id}/categorias | Agregar una categoría con rango de edad, género y rango de dorsales | Organizador |
+| ms-carreras | Categorías | POST | /api/carreras/{id}/categorias | Agregar una categoría con rango de edad, género y rango de dorsales (422 si el rango de edad se superpone con otra categoría del mismo género en la carrera, D22) | Organizador |
 | ms-carreras | Categorías | GET | /api/carreras/{id}/categorias | Consultar las categorías de una carrera | Público |
 | ms-carreras | Categorías | PUT | /api/carreras/{id}/categorias/{idCategoria} | Modificar una categoría de una carrera en borrador | Organizador |
 | ms-carreras | Categorías | DELETE | /api/carreras/{id}/categorias/{idCategoria} | Quitar una categoría de una carrera en borrador | Organizador |

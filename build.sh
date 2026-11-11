@@ -4,3 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 mvn -f commons/pom.xml clean install
+
+# Microservicios: compilan, corren los tests y generan target/<servicio>.jar
+mvn -f ms-carreras/pom.xml clean package
+
+docker compose build
