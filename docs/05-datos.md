@@ -20,7 +20,7 @@ Cardinalidades: circuito 1 – 1..N punto_control; circuito 1 – 0..N carrera; 
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
 | ciclista | keycloak_id, documento, nombre, apellido, fecha_nacimiento, género (M, F), email | UK keycloak_id; UK documento |
-| inscripcion | ciclista, carrera, categoría (id y nombre copiado), fecha_carrera, precio, dorsal, estado (PENDIENTE_PAGO, CONFIRMADA, VENCIDA, CANCELADA), fecha_inscripcion, vence_en, pago, fecha_cancelacion, con_reembolso | FK ciclista_id; REF carrera_id, categoria_id, pago_id; índices únicos parciales (solo estados activos): (carrera_id, ciclista_id) y (carrera_id, dorsal) |
+| inscripcion | ciclista, carrera, categoría (id y nombre copiado), fecha_carrera, largada (fecha + hora de la tanda de la categoría, copiada), precio, dorsal, estado (PENDIENTE_PAGO, CONFIRMADA, VENCIDA, CANCELADA), fecha_inscripcion, vence_en, pago, fecha_cancelacion, con_reembolso | FK ciclista_id; REF carrera_id, categoria_id, pago_id; índices únicos parciales (solo estados activos): (carrera_id, ciclista_id) y (carrera_id, dorsal) |
 
 Cardinalidad: ciclista 1 – 0..N inscripcion.
 
@@ -74,3 +74,13 @@ Se ejecuta en cada arranque y no duplica nada (ids fijos con `ON CONFLICT`). Las
 | Carrera 3 | "Gran Fondo Córdoba", inscripciones abiertas | hoy + 30 | 3: 09:00 varones; 4: 09:05 damas |
 
 Las tres están PUBLICADAS y tienen las 13 categorías de D21. Id de la categoría = id de la carrera × 100 + número de fila de la tabla D21. Por ejemplo, Elite / Sub23 (fila 3) es 103, 203 y 303.
+
+### db-inscripciones (`ms-inscripciones/src/main/resources/data.sql`, hecho en la etapa 4)
+Mismo criterio: ids fijos con `ON CONFLICT` y fechas recalculadas en cada arranque. El script crea además los dos índices únicos parciales (RN03 y RN05). `keycloak_id` es el id fijo del usuario en `keycloak/realm-export.json` (el `sub` del token): `11111111-1111-1111-1111-111111111111` para ciclista1, `22222222-...` para ciclista2 y `33333333-...` para ciclista3.
+
+| Id | Qué es |
+|---|---|
+| Ciclistas 1, 2, 3 | ciclista1, ciclista2 y ciclista3: perfil completo, varones nacidos en 2000, 1999 y 2001 (Elite / Sub23) |
+| Inscripciones 1, 2, 3 | ciclista1, 2 y 3 CONFIRMADOS en la "Carrera de hoy" (carrera 1, categoría 103), dorsales 1, 2 y 3 (D18) |
+| Inscripción 4 | ciclista2 PENDIENTE_PAGO en la carrera 2 con el plazo vencido: la tarea programada la pasa a VENCIDA al arrancar (RN06) |
+| Inscripción 5 | ciclista3 CONFIRMADO en la carrera 2: al cancelarla no hay reembolso (faltan menos de 72 h, RN09) |
