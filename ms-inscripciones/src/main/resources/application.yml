@@ -1,0 +1,42 @@
+# Perfil local (por defecto): el servicio corre desde el IDE contra los contenedores de docker compose.
+# Los valores por defecto coinciden con .env.example.
+server:
+  port: 8082
+
+spring:
+  application:
+    name: ms-inscripciones
+  datasource:
+    url: jdbc:postgresql://localhost:5434/${DB_INSCRIPCIONES_NAME:inscripciones}
+    username: ${DB_INSCRIPCIONES_USER:inscripciones}
+    password: ${DB_INSCRIPCIONES_PASSWORD:inscripciones-dev}
+  jpa:
+    hibernate:
+      ddl-auto: update            # el esquema lo genera JPA desde las entidades (docs/05)
+    open-in-view: false
+    defer-datasource-initialization: true   # data.sql corre después de que Hibernate crea las tablas
+  sql:
+    init:
+      mode: always
+  # PostgreSQL devuelve las fechas con zona en UTC: en el JSON se muestran en hora de Córdoba, como se crearon.
+  jackson:
+    time-zone: America/Argentina/Cordoba
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # issuer-uri: el "iss" que se exige en el token. jwk-set-uri: de dónde se bajan las claves públicas.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/carreras}
+          jwk-set-uri: http://localhost:8180/realms/carreras/protocol/openid-connect/certs
+
+# Datos de la carrera y sus categorías (endpoints públicos de ms-carreras). Si no responde a tiempo: 503.
+ms-carreras:
+  url: http://localhost:8081
+  timeout: 3s
+
+# Parámetros de negocio (docs/00-decisiones.md)
+inscripciones:
+  cierre-horas: ${INSCRIPCION_CIERRE_HORAS:24}                      # RN01
+  vencimiento-pago-horas: ${PAGO_VENCIMIENTO_HORAS:48}              # RN06
+  reembolso-anticipacion-horas: ${REEMBOLSO_ANTICIPACION_HORAS:72}  # RN09
+  vencimiento-frecuencia: PT1M                                      # F08: la tarea corre cada 1 minuto

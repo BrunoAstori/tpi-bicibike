@@ -133,6 +133,35 @@ services:
       retries: 20
       start_period: 30s
 
+  # No depende de ms-carreras para arrancar: si ms-carreras no responde, cada inscripción devuelve 503.
+  ms-inscripciones:
+    build: ./ms-inscripciones
+    depends_on:
+      db-inscripciones:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_INSCRIPCIONES_NAME: ${DB_INSCRIPCIONES_NAME}
+      DB_INSCRIPCIONES_USER: ${DB_INSCRIPCIONES_USER}
+      DB_INSCRIPCIONES_PASSWORD: ${DB_INSCRIPCIONES_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      INSCRIPCION_CIERRE_HORAS: ${INSCRIPCION_CIERRE_HORAS}
+      PAGO_VENCIMIENTO_HORAS: ${PAGO_VENCIMIENTO_HORAS}
+      REEMBOLSO_ANTICIPACION_HORAS: ${REEMBOLSO_ANTICIPACION_HORAS}
+    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
+    ports:
+      - "127.0.0.1:8082:8080"
+    networks:
+      - red-interna
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
 networks:
   red-interna:
 

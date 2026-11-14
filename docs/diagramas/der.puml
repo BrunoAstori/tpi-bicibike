@@ -58,7 +58,7 @@ package "db-carreras (ms-carreras)" #EAF2FB {
     * carrera_id : bigint <<FK>>
     * tanda_id : bigint <<FK>>
     * nombre : varchar(60)
-    * genero : varchar(10)
+    genero : varchar(10)
     * edad_min : int
     * edad_max : int
     * dorsal_desde : int
@@ -85,8 +85,8 @@ package "db-inscripciones (ms-inscripciones)" #EEF7EE {
     * documento : varchar(15) <<UK>>
     * nombre : varchar(60)
     * apellido : varchar(60)
-    * fecha_nacimiento : date
-    * genero : varchar(10)
+    fecha_nacimiento : date
+    genero : varchar(10)
     * email : varchar(120)
   }
   entity inscripcion {
@@ -97,6 +97,7 @@ package "db-inscripciones (ms-inscripciones)" #EEF7EE {
     * categoria_id : bigint <<REF>>
     * categoria_nombre : varchar(60)
     * fecha_carrera : date
+    * largada : timestamptz
     * precio : numeric(10,2)
     * dorsal : int
     * estado : varchar(20)

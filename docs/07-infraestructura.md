@@ -18,7 +18,8 @@
 ## Contenedores (docker-compose.yml)
 - `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
 - `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
-- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081` para probarlo sin gateway.
+- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081` y `ms-inscripciones` `127.0.0.1:8082`, para probarlos sin gateway.
+- Usuarios de prueba con id fijo en `realm-export.json` (`11111111-...` ciclista1, `22222222-...` ciclista2, `33333333-...` ciclista3, `44444444-...` organizador1, `55555555-...` admin1): ese id es el `sub` del token y los datos iniciales de cada base lo usan. Si se cambia el realm, hay que reimportarlo: `docker compose down -v`.
 - Validación del JWT en cada servicio: `issuer-uri` (el `iss` exigido, `http://localhost:8180/realms/carreras`) y `jwk-set-uri` (las claves públicas, en `http://keycloak:8080/...` dentro de Docker). Con los dos, el servicio no necesita llegar a `localhost:8180` desde el contenedor.
 - Zona horaria: las imágenes de los servicios arrancan con `-Duser.timezone=America/Argentina/Cordoba` y los datos iniciales calculan "hoy" en hora de Córdoba (los contenedores están en UTC).
 - `api-gateway`: puerto 8080.
@@ -203,6 +204,88 @@ $carrera = (Probar POST /api/carreras $org "{`"circuitoId`":1,`"nombre`":`"Prueb
 Probar POST "/api/carreras/$($carrera.id)/categorias" $org '{"nombre":"Elite / Sub23","genero":"M","edadMin":19,"edadMax":29,"dorsalDesde":1,"dorsalHasta":99}'  # 201
 Probar POST "/api/carreras/$($carrera.id)/categorias" $org '{"nombre":"Sub30","genero":"M","edadMin":25,"edadMax":32,"dorsalDesde":700,"dorsalHasta":749}'        # 422 (D22)
 Probar GET /api/carreras                                                     # 200, sin token
+```
+
+## Verificación de ms-inscripciones
+Directo contra el servicio (`127.0.0.1:8082`, hasta la etapa 7), con `.env` cargado y las funciones de la sección anterior (`token` / `Get-Token`, y `Probar` en PowerShell). Swagger: `http://localhost:8082/swagger-ui.html`. Usa los datos iniciales de `docs/05-datos.md` (ciclista1 a 3 con perfil, carrera 3 con inscripciones abiertas, inscripciones 4 y 5).
+
+En Git Bash:
+
+```bash
+MS=http://localhost:8082
+C1=$(token ciclista1); C2=$(token ciclista2); C3=$(token ciclista3)
+# Token de servicio de ms-pagos (client credentials, rol SERVICIO): el único que puede confirmar
+PAGOS=$(curl -s -X POST "$TOKEN_URL" -d grant_type=client_credentials -d client_id=ms-pagos \
+  -d "client_secret=$MS_PAGOS_CLIENT_SECRET" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+J='Content-Type: application/json'
+
+# Perfil propio (F01): 200
+curl -s -w "\n%{http_code}\n" $MS/api/ciclistas/me -H "Authorization: Bearer $C1"
+
+# Sin token: 401
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/inscripciones -H "$J" -d '{"carreraId":3}'
+
+# ciclista1 se inscribe en la carrera futura (3): 201, Location, PENDIENTE_PAGO, Elite / Sub23, dorsal y venceEn a 48 h
+R=$(curl -s -X POST $MS/api/inscripciones -H "Authorization: Bearer $C1" -H "$J" -d '{"carreraId":3}'); echo "$R"
+ID=$(echo "$R" | sed -E 's/^\{"id":([0-9]+).*/\1/')
+
+# Otra vez: 409 (RN03, inscripción duplicada)
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/inscripciones -H "Authorization: Bearer $C1" -H "$J" -d '{"carreraId":3}'
+
+# ciclista2 consulta la inscripción de ciclista1: 403 (RN20)
+curl -s -w "\n%{http_code}\n" $MS/api/inscripciones/$ID -H "Authorization: Bearer $C2"
+
+# Mis inscripciones (F18): 200
+curl -s -w "\n%{http_code}\n" $MS/api/inscripciones/mias -H "Authorization: Bearer $C1"
+
+# Confirmación interna (RN08): con token de usuario 403; con el de ms-pagos 200 CONFIRMADA; repetida, 200 sin cambios
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/$ID/confirmacion -H "Authorization: Bearer $C1"
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/$ID/confirmacion -H "Authorization: Bearer $PAGOS"
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/$ID/confirmacion -H "Authorization: Bearer $PAGOS"
+
+# La 4 de los datos iniciales ya está VENCIDA (la venció la tarea programada al arrancar, RN06): confirmarla da 409
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/4/confirmacion -H "Authorization: Bearer $PAGOS"
+
+# ciclista1 cancela la suya: CANCELADA con conReembolso true (estaba confirmada y faltan 30 días, RN09).
+# Deja a ciclista1 sin inscripción activa en la carrera 3, así estos comandos se pueden repetir.
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/$ID/cancelacion -H "Authorization: Bearer $C1"
+
+# ciclista3 cancela la 5 (carrera en dos días): CANCELADA con conReembolso false (faltan menos de 72 h).
+# Solo funciona la primera vez (después da 409); para volver a los datos iniciales: docker compose down -v.
+curl -s -w "\n%{http_code}\n" -X PATCH $MS/api/inscripciones/5/cancelacion -H "Authorization: Bearer $C3"
+
+# ms-carreras detenido: 503 con el formato estándar y no se guarda nada
+docker compose stop ms-carreras
+curl -s -w "\n%{http_code}\n" -X POST $MS/api/inscripciones -H "Authorization: Bearer $C2" -H "$J" -d '{"carreraId":3}'
+docker compose start ms-carreras
+```
+
+En PowerShell:
+
+```powershell
+$ms = 'http://localhost:8082'
+$c1 = Get-Token ciclista1; $c2 = Get-Token ciclista2; $c3 = Get-Token ciclista3
+# Token de servicio de ms-pagos (client credentials, rol SERVICIO): el único que puede confirmar
+$pagos = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
+  client_id = 'ms-pagos'; client_secret = $env:MS_PAGOS_CLIENT_SECRET }).access_token
+
+Probar GET /api/ciclistas/me $c1                                   # 200, perfil propio (F01)
+Probar POST /api/inscripciones $null '{"carreraId":3}'             # 401
+$r = Probar POST /api/inscripciones $c1 '{"carreraId":3}'; $r      # 201, PENDIENTE_PAGO, categoría, dorsal, venceEn
+$id = ($r.Substring(4) | ConvertFrom-Json).id
+Probar POST /api/inscripciones $c1 '{"carreraId":3}'               # 409, duplicada (RN03)
+Probar GET "/api/inscripciones/$id" $c2                            # 403, inscripción ajena (RN20)
+Probar GET /api/inscripciones/mias $c1                             # 200 (F18)
+Probar PATCH "/api/inscripciones/$id/confirmacion" $c1             # 403, token de usuario en endpoint interno
+Probar PATCH "/api/inscripciones/$id/confirmacion" $pagos          # 200, CONFIRMADA (RN08)
+Probar PATCH "/api/inscripciones/$id/confirmacion" $pagos          # 200, sin cambios (idempotente)
+Probar PATCH /api/inscripciones/4/confirmacion $pagos              # 409, estaba VENCIDA (RN06, RN08)
+Probar PATCH "/api/inscripciones/$id/cancelacion" $c1              # 200, CANCELADA, conReembolso true (RN09)
+Probar PATCH /api/inscripciones/5/cancelacion $c3                  # 200, CANCELADA, conReembolso false (solo la primera vez)
+
+docker compose stop ms-carreras
+Probar POST /api/inscripciones $c2 '{"carreraId":3}'               # 503, ms-carreras no responde
+docker compose start ms-carreras
 ```
 
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.
