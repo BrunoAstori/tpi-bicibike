@@ -10,7 +10,9 @@ import ar.edu.utnfc.backend.inscripciones.entity.EstadoInscripcion;
 import ar.edu.utnfc.backend.inscripciones.entity.Inscripcion;
 import ar.edu.utnfc.backend.inscripciones.repository.CiclistaRepository;
 import ar.edu.utnfc.backend.inscripciones.repository.InscripcionRepository;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.MonthDay;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.HashSet;
@@ -19,6 +21,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -36,18 +39,21 @@ public class InscripcionService {
     private final int cierreHoras;
     private final int vencimientoPagoHoras;
     private final int reembolsoAnticipacionHoras;
+    private final MonthDay corteEdad;
 
     public InscripcionService(InscripcionRepository inscripcionRepository, CiclistaRepository ciclistaRepository,
             CarrerasClient carrerasClient,
             @Value("${inscripciones.cierre-horas}") int cierreHoras,
             @Value("${inscripciones.vencimiento-pago-horas}") int vencimientoPagoHoras,
-            @Value("${inscripciones.reembolso-anticipacion-horas}") int reembolsoAnticipacionHoras) {
+            @Value("${inscripciones.reembolso-anticipacion-horas}") int reembolsoAnticipacionHoras,
+            @Value("${inscripciones.edad-corte}") String corteEdad) {
         this.inscripcionRepository = inscripcionRepository;
         this.ciclistaRepository = ciclistaRepository;
         this.carrerasClient = carrerasClient;
         this.cierreHoras = cierreHoras;
         this.vencimientoPagoHoras = vencimientoPagoHoras;
         this.reembolsoAnticipacionHoras = reembolsoAnticipacionHoras;
+        this.corteEdad = MonthDay.parse("--" + corteEdad);   // "MM-DD" de application.yml
     }
 
     /** F05: valida, asigna categoría y dorsal y registra la inscripción PENDIENTE_PAGO. */
@@ -71,13 +77,14 @@ public class InscripcionService {
             throw new ConflictoException("La carrera " + carreraId + " no está publicada");
         }
 
-        // RN04: categoría por género y edad cumplida al 31/12 del año de la carrera
-        int edad = ciclista.edadAl31DeDiciembre(carrera.fecha().getYear());
+        // RN04: categoría por género y edad cumplida a la fecha de corte (configurable, 31/12) del año de la carrera
+        LocalDate fechaCorte = corteEdad.atYear(carrera.fecha().getYear());
+        int edad = ciclista.edadAl(fechaCorte);
         CarrerasClient.Categoria categoria = carrerasClient.categorias(carreraId).stream()
                 .filter(c -> c.corresponde(ciclista.getGenero(), edad))
                 .findFirst()
                 .orElseThrow(() -> new ReglaDeNegocioException("La carrera no tiene categoría para género "
-                        + ciclista.getGenero() + " y " + edad + " años al 31/12"));
+                        + ciclista.getGenero() + " y " + edad + " años al " + fechaCorte));
 
         // RN01: las inscripciones cierran 24 h (configurable) antes de la largada
         OffsetDateTime largada = largada(carrera, categoria);
@@ -97,7 +104,14 @@ public class InscripcionService {
         Inscripcion inscripcion = new Inscripcion(ciclista, carreraId, categoria.id(), categoria.nombre(),
                 carrera.fecha(), largada, carrera.precio(), dorsal, ahora, venceEn);
         // F06 (etapa 5): acá se pedirá el cobro a ms-pagos.
-        return InscripcionResponse.desde(inscripcionRepository.save(inscripcion));
+        try {
+            // RN03 y RN05 ante inscripciones simultáneas: las dos pasan los controles de arriba, pero los índices
+            // únicos de data.sql rechazan la segunda. saveAndFlush hace el INSERT ya, para poder responder 409.
+            return InscripcionResponse.desde(inscripcionRepository.saveAndFlush(inscripcion));
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictoException("Otra inscripción simultánea tomó el mismo lugar (ciclista o dorsal en la "
+                    + "carrera " + carreraId + "). Consulte sus inscripciones o reintente");
+        }
     }
 
     /** F18: inscripciones del ciclista del token. */
@@ -164,8 +178,6 @@ public class InscripcionService {
         return LocalDateTime.of(carrera.fecha(), tanda.horaLargada()).atZone(ZoneId.systemDefault()).toOffsetDateTime();
     }
 
-    // shortcut: dos inscripciones simultáneas pueden elegir el mismo dorsal; el índice único parcial de data.sql
-    // rechaza la segunda (500). Si molesta en la demo, traducir DataIntegrityViolationException a 409.
     private int siguienteDorsalLibre(Long carreraId, CarrerasClient.Categoria categoria) {
         Set<Integer> ocupados = new HashSet<>(inscripcionRepository.findDorsales(carreraId, EstadoInscripcion.ACTIVOS));
         for (int dorsal = categoria.dorsalDesde(); dorsal <= categoria.dorsalHasta(); dorsal++) {

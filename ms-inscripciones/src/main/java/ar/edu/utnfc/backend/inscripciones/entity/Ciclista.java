@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import java.time.LocalDate;
+import java.time.Period;
 
 /** Perfil del ciclista (F01). La cuenta y la contraseña están en Keycloak; acá se une por el sub del token. */
 @Entity
@@ -58,9 +59,9 @@ public class Ciclista {
         return fechaNacimiento != null && genero != null;
     }
 
-    /** RN04: edad que cumple al 31/12 del año de la carrera. */
-    public int edadAl31DeDiciembre(int anio) {
-        return anio - fechaNacimiento.getYear();
+    /** RN04: edad cumplida a la fecha de corte (por defecto, el 31/12 del año de la carrera). */
+    public int edadAl(LocalDate fechaCorte) {
+        return Period.between(fechaNacimiento, fechaCorte).getYears();
     }
 
     public Long getId() {

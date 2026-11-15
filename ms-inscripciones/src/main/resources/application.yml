@@ -39,4 +39,5 @@ inscripciones:
   cierre-horas: ${INSCRIPCION_CIERRE_HORAS:24}                      # RN01
   vencimiento-pago-horas: ${PAGO_VENCIMIENTO_HORAS:48}              # RN06
   reembolso-anticipacion-horas: ${REEMBOLSO_ANTICIPACION_HORAS:72}  # RN09
+  edad-corte: "12-31"                                               # RN04: edad cumplida a este día (MM-DD) del año de la carrera
   vencimiento-frecuencia: PT1M                                      # F08: la tarea corre cada 1 minuto

@@ -288,4 +288,88 @@ Probar POST /api/inscripciones $c2 '{"carreraId":3}'               # 503, ms-car
 docker compose start ms-carreras
 ```
 
+### Prueba a mano en PowerShell: duplicados, propiedad, cancelación e inscripciones simultáneas
+Bloque completo, para pegar en PowerShell desde la raíz del repositorio con los contenedores levantados. Datos iniciales usados: carrera 3 (Gran Fondo Córdoba, en 30 días, abierta), inscripción 5 (ciclista3, CONFIRMADA, carrera en 2 días), contraseña `prueba123` y secretos de `.env`.
+
+```powershell
+# 1. .env, URL de Keycloak y funciones auxiliares
+Get-Content .env | ForEach-Object {
+  if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+}
+$tokenUrl = 'http://localhost:8180/realms/carreras/protocol/openid-connect/token'
+$ms = 'http://localhost:8082'
+function Get-Token($usuario) {
+  (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'password'; client_id = 'carreras-api';
+    username = $usuario; password = $env:TEST_USER_PASSWORD }).access_token
+}
+function Probar($metodo, $ruta, $token, $cuerpo) {
+  $headers = @{}
+  if ($token) { $headers.Authorization = "Bearer $token" }
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing -Method $metodo -Uri "$ms$ruta" -Headers $headers `
+      -ContentType 'application/json' -Body $cuerpo
+    "$($r.StatusCode) $($r.Content)"
+  } catch {
+    $respuesta = $_.Exception.Response
+    $texto = $_.ErrorDetails.Message
+    if (-not $texto) { $texto = (New-Object IO.StreamReader($respuesta.GetResponseStream())).ReadToEnd() }
+    "$([int]$respuesta.StatusCode) $texto"
+  }
+}
+
+# 2. Tokens de ciclista1 y ciclista2 (y ciclista3 y ms-pagos para las cancelaciones)
+$c1 = Get-Token ciclista1
+$c2 = Get-Token ciclista2
+$c3 = Get-Token ciclista3
+$pagos = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
+  client_id = 'ms-pagos'; client_secret = $env:MS_PAGOS_CLIENT_SECRET }).access_token
+
+# 3. ciclista2 se inscribe en la carrera futura (3): 201, PENDIENTE_PAGO, Elite / Sub23
+$r = Probar POST /api/inscripciones $c2 '{"carreraId":3}'; $r
+$id2 = ($r.Substring(4) | ConvertFrom-Json).id
+
+# 4. La misma inscripción otra vez: 409 (RN03)
+Probar POST /api/inscripciones $c2 '{"carreraId":3}'
+
+# 5. ciclista1 consulta la inscripción de ciclista2: 403 (RN20)
+Probar GET "/api/inscripciones/$id2" $c1
+
+# 6a. Cancelación CON reembolso: ms-pagos confirma la de ciclista2 (como si hubiera pagado) y ciclista2 la cancela.
+#     Faltan 30 días (>= 72 h): CANCELADA, conReembolso true. Libera a ciclista2: los pasos 3 a 6a se pueden repetir.
+Probar PATCH "/api/inscripciones/$id2/confirmacion" $pagos
+Probar PATCH "/api/inscripciones/$id2/cancelacion" $c2
+
+# 6b. Cancelación SIN reembolso: ciclista3 cancela la 5 (CONFIRMADA, carrera en 2 días < 72 h): conReembolso false.
+#     Solo la primera vez (después, 409); para volver al seed: docker compose down -v.
+Probar PATCH /api/inscripciones/5/cancelacion $c3
+
+# 7. Dos inscripciones casi al mismo tiempo (ciclista1 en la carrera 3): una 201 y la otra 409, nunca 500.
+#    Cada job espera hasta el mismo instante y recién ahí hace el POST.
+#    El 409 dice "simultánea" si chocaron contra el índice único, o "Ya tiene una inscripción activa" si una llegó
+#    después de que la otra se guardó (RN03): las dos son correctas.
+$inicio = (Get-Date).AddSeconds(5)
+$jobs = 1..2 | ForEach-Object {
+  Start-Job -ArgumentList $c1, $inicio -ScriptBlock {
+    param($token, $inicio)
+    while ((Get-Date) -lt $inicio) { Start-Sleep -Milliseconds 5 }
+    try {
+      $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8082/api/inscripciones' `
+        -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body '{"carreraId":3}'
+      "$($r.StatusCode) $($r.Content)"
+    } catch {
+      $texto = $_.ErrorDetails.Message
+      if (-not $texto) { $texto = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() }
+      "$([int]$_.Exception.Response.StatusCode) $texto"
+    }
+  }
+}
+$jobs | Wait-Job | Receive-Job
+$jobs | Remove-Job
+
+# Limpieza para poder repetir el paso 7: ciclista1 cancela la inscripción que quedó activa
+$mia = (Invoke-RestMethod -Uri "$ms/api/inscripciones/mias" -Headers @{ Authorization = "Bearer $c1" }) |
+  Where-Object { $_.carreraId -eq 3 -and $_.estado -eq 'PENDIENTE_PAGO' }
+Probar PATCH "/api/inscripciones/$($mia.id)/cancelacion" $c1
+```
+
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.
