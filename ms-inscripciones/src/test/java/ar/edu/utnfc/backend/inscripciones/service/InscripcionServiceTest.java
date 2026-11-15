@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -45,9 +46,9 @@ class InscripcionServiceTest {
     private final InscripcionRepository inscripcionRepository = mock(InscripcionRepository.class);
     private final CiclistaRepository ciclistaRepository = mock(CiclistaRepository.class);
     private final CarrerasClient carrerasClient = mock(CarrerasClient.class);
-    // Parámetros de negocio de docs/00: cierre 24 h, vencimiento 48 h, reembolso con 72 h.
+    // Parámetros de negocio de docs/00: cierre 24 h, vencimiento 48 h, reembolso con 72 h, edad al 31/12.
     private final InscripcionService servicio =
-            new InscripcionService(inscripcionRepository, ciclistaRepository, carrerasClient, 24, 48, 72);
+            new InscripcionService(inscripcionRepository, ciclistaRepository, carrerasClient, 24, 48, 72, "12-31");
 
     private Ciclista ciclista;
 
@@ -61,7 +62,7 @@ class InscripcionServiceTest {
                 new CarrerasClient.Categoria(311L, 4L, "Damas Elite", Genero.F, 15, 34, 1000, 1029)));
         when(carrerasClient.tandas(CARRERA_ID)).thenReturn(List.of(
                 new CarrerasClient.Tanda(3L, HORA_TANDA), new CarrerasClient.Tanda(4L, LocalTime.of(9, 5))));
-        when(inscripcionRepository.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+        when(inscripcionRepository.saveAndFlush(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
     }
 
     // ---------- F05: inscripción ----------
@@ -86,7 +87,7 @@ class InscripcionServiceTest {
 
         assertThatThrownBy(() -> servicio.inscribir(KC_CICLISTA, CARRERA_ID)).isInstanceOf(ConflictoException.class)
                 .hasMessageContaining("no está publicada");
-        verify(inscripcionRepository, never()).save(any());
+        verify(inscripcionRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -121,7 +122,7 @@ class InscripcionServiceTest {
 
         assertThatThrownBy(() -> servicio.inscribir(KC_CICLISTA, CARRERA_ID)).isInstanceOf(ConflictoException.class)
                 .hasMessageContaining("Ya tiene una inscripción activa");
-        verify(inscripcionRepository, never()).save(any());
+        verify(inscripcionRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -136,6 +137,19 @@ class InscripcionServiceTest {
         assertThat(inscripcion.categoriaNombre()).isEqualTo("Damas Elite");
         assertThat(inscripcion.dorsal()).isEqualTo(1000);
         assertThat(inscripcion.largada().toLocalTime()).isEqualTo(LocalTime.of(9, 5));
+    }
+
+    @Test
+    void rn04LaFechaDeCorteSaleDeLaConfiguracion() {
+        int anio = LocalDate.now().plusDays(10).getYear();
+        Ciclista ciclista15 = ciclista("kc-15", 5L, LocalDate.of(anio - 15, 12, 31), Genero.F);
+        when(ciclistaRepository.findByKeycloakId("kc-15")).thenReturn(Optional.of(ciclista15));
+        // Con corte el 1/1 todavía tiene 14 (cumple 15 el 31/12): no hay categoría.
+        InscripcionService corteEnEnero =
+                new InscripcionService(inscripcionRepository, ciclistaRepository, carrerasClient, 24, 48, 72, "01-01");
+
+        assertThatThrownBy(() -> corteEnEnero.inscribir("kc-15", CARRERA_ID))
+                .isInstanceOf(ReglaDeNegocioException.class).hasMessageContaining("14 años al " + anio + "-01-01");
     }
 
     @Test
@@ -170,7 +184,17 @@ class InscripcionServiceTest {
 
         assertThatThrownBy(() -> servicio.inscribir(KC_CICLISTA, CARRERA_ID))
                 .isInstanceOf(ServicioNoDisponibleException.class);
-        verify(inscripcionRepository, never()).save(any());
+        verify(inscripcionRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void inscripcionSimultaneaQueChocaContraElIndiceUnicoDevuelveConflicto() {
+        // La otra inscripción pasó los mismos controles y se guardó primero: el índice único rechaza esta.
+        when(inscripcionRepository.saveAndFlush(any()))
+                .thenThrow(new DataIntegrityViolationException("ux_inscripcion_activa_dorsal"));
+
+        assertThatThrownBy(() -> servicio.inscribir(KC_CICLISTA, CARRERA_ID)).isInstanceOf(ConflictoException.class)
+                .hasMessageContaining("simultánea");
     }
 
     // ---------- F08: vencimiento ----------
