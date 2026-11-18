@@ -43,8 +43,8 @@ Operaciones sin endpoint: el vencimiento de inscripciones a las 48 h es una tare
 | ms-inscripciones | Inscripciones | GET | /api/inscripciones?carreraId={id}&estado={estado} | Listar las inscripciones de una carrera por estado | Organizador, Administrador |
 | ms-inscripciones | Inscripciones | PATCH | /api/inscripciones/{id}/cancelacion | Cancelar una inscripción y solicitar el reembolso si faltan 72 h o más | Ciclista (propio) |
 | ms-inscripciones | Inscripciones | PATCH | /api/inscripciones/{id}/confirmacion | Confirmar una inscripción por pago aprobado (idempotente) | Servicio interno (ms-pagos) |
-| ms-inscripciones | Padrón | GET | /api/inscripciones/padron?carreraId={id} | Obtener el padrón de inscriptos confirmados con dorsal y categoría | Servicio interno (ms-resultados), Organizador |
-| ms-inscripciones | Padrón | GET | /api/inscripciones/confirmada?ciclistaId={id}&fecha={fecha} | Obtener la inscripción confirmada de un ciclista para la carrera del día | Servicio interno (ms-resultados) |
+| ms-inscripciones | Padrón | GET | /api/inscripciones/padron?carreraId={id} | Obtener el padrón de inscriptos confirmados con dorsal y categoría | Servicio interno (ms-resultados) |
+| ms-inscripciones | Padrón | GET | /api/inscripciones/confirmada?ciclistaId={id}&fecha={fecha} | Obtener las inscripciones confirmadas de un ciclista en carreras de esa fecha (lista: 0, 1 o más; ms-resultados aplica RN11) | Servicio interno (ms-resultados) |
 
 ## ms-pagos
 | Microservicio | Recurso | Método HTTP | Endpoint | Operación de negocio | Seguridad |
@@ -77,3 +77,7 @@ Operaciones sin endpoint: el vencimiento de inscripciones a las 48 h es una tare
 | ms-resultados | Clasificación | GET | /api/resultados/mios | Consultar los resultados propios en las carreras corridas | Ciclista |
 
 Las filas de prioridad Baja (cambios de carrera, pagos manuales, reembolsos) solo se implementan si sobra tiempo.
+
+**No implementados por tiempo** (no son parte del proceso central): `GET /api/pagos?inscripcionId=`, `GET /api/pagos?estado=`, `GET /api/lecturas` (las lecturas se ven en el detalle de cada tiempo, `GET /api/resultados/tiempos/{id}`) y `GET /api/resultados/mios`.
+
+**Detalles de ms-resultados**: `POST /api/lecturas` responde 201 si registra la lectura y 200 si es repetida y se ignora (RN14). La revisión (validación, corrección, descarte) se hace con el cronometraje ya cerrado (409 si sigue abierto), así una lectura tardía no pisa la decisión del administrador. Validar y descartar reciben `{"motivo": "..."}`; corregir, `{"salida": ..., "llegada": ..., "motivo": "..."}` (la hora que no se manda no cambia).

@@ -9,5 +9,6 @@ mvn -f commons/pom.xml clean install
 mvn -f ms-carreras/pom.xml clean package
 mvn -f ms-inscripciones/pom.xml clean package
 mvn -f ms-pagos/pom.xml clean package
+mvn -f ms-resultados/pom.xml clean package
 
 docker compose build

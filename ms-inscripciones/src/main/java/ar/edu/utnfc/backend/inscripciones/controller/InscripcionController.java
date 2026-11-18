@@ -5,6 +5,7 @@ import static ar.edu.utnfc.backend.commons.seguridad.Roles.ORGANIZADOR;
 
 import ar.edu.utnfc.backend.inscripciones.dto.InscripcionRequest;
 import ar.edu.utnfc.backend.inscripciones.dto.InscripcionResponse;
+import ar.edu.utnfc.backend.inscripciones.dto.ParticipanteResponse;
 import ar.edu.utnfc.backend.inscripciones.entity.EstadoInscripcion;
 import ar.edu.utnfc.backend.inscripciones.service.InscripcionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.GrantedAuthority;
@@ -54,6 +56,20 @@ public class InscripcionController {
     @Operation(summary = "Consultar las inscripciones propias con estado, dorsal y pago (Ciclista)")
     public List<InscripcionResponse> listarPropias(@Parameter(hidden = true) JwtAuthenticationToken auth) {
         return inscripcionService.listarPropias(auth.getToken().getSubject());
+    }
+
+    @GetMapping("/padron")
+    @Operation(summary = "Padrón de inscriptos confirmados de una carrera, con dorsal y categoría"
+            + " (Servicio interno: ms-resultados)")
+    public List<ParticipanteResponse> padron(@RequestParam Long carreraId) {
+        return inscripcionService.padron(carreraId);
+    }
+
+    @GetMapping("/confirmada")
+    @Operation(summary = "Inscripciones confirmadas de un ciclista en carreras de una fecha (Servicio interno: ms-resultados)",
+            description = "Lista vacía si no tiene ninguna; ms-resultados aplica RN11 (0 → 422, más de una → 409).")
+    public List<ParticipanteResponse> confirmadas(@RequestParam Long ciclistaId, @RequestParam LocalDate fecha) {
+        return inscripcionService.confirmadas(ciclistaId, fecha);
     }
 
     @GetMapping("/{id}")

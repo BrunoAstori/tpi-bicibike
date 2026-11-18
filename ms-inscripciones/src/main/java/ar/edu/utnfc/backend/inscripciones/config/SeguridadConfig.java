@@ -41,6 +41,10 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/inscripciones/*/cancelacion").hasRole(CICLISTA)
                         // F07: solo ms-pagos, con su token de servicio; un token de usuario recibe 403
                         .requestMatchers(HttpMethod.PATCH, "/api/inscripciones/*/confirmacion").hasRole(SERVICIO)
+                        // Padrón e inscripción confirmada del día: solo ms-resultados, con su token de servicio.
+                        // Van antes de "/api/inscripciones/*", que también coincidiría con estas rutas.
+                        .requestMatchers(HttpMethod.GET, "/api/inscripciones/padron", "/api/inscripciones/confirmada")
+                        .hasRole(SERVICIO)
                         // Una inscripción: el ciclista solo la propia (se controla en el service)
                         .requestMatchers(HttpMethod.GET, "/api/inscripciones/*").hasAnyRole(CICLISTA, ORGANIZADOR, ADMIN)
                         .requestMatchers(HttpMethod.GET, "/api/inscripciones").hasAnyRole(ORGANIZADOR, ADMIN)
