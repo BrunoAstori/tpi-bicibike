@@ -18,7 +18,7 @@
 ## Contenedores (docker-compose.yml)
 - `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
 - `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
-- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081`, `ms-inscripciones` `127.0.0.1:8082` y `ms-pagos` `127.0.0.1:8083`, para probarlos sin gateway.
+- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081`, `ms-inscripciones` `127.0.0.1:8082`, `ms-pagos` `127.0.0.1:8083` y `ms-resultados` `127.0.0.1:8084`, para probarlos sin gateway.
 - Usuarios de prueba con id fijo en `realm-export.json` (`11111111-...` ciclista1, `22222222-...` ciclista2, `33333333-...` ciclista3, `44444444-...` organizador1, `55555555-...` admin1): ese id es el `sub` del token y los datos iniciales de cada base lo usan. Si se cambia el realm, hay que reimportarlo: `docker compose down -v`.
 - Validación del JWT en cada servicio: `issuer-uri` (el `iss` exigido, `http://localhost:8180/realms/carreras`) y `jwk-set-uri` (las claves públicas, en `http://keycloak:8080/...` dentro de Docker). Con los dos, el servicio no necesita llegar a `localhost:8180` desde el contenedor.
 - Zona horaria: las imágenes de los servicios arrancan con `-Duser.timezone=America/Argentina/Cordoba` y los datos iniciales calculan "hoy" en hora de Córdoba (los contenedores están en UTC).
@@ -394,5 +394,48 @@ $ms = 'http://localhost:8082'; Probar GET "/api/inscripciones/$id" $c1   # estad
 # Webhook de un pago que Mercado Pago no conoce, vía ngrok: 200, se ignora y queda en el log
 Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$env:NGROK_DOMAIN/api/pagos/webhook?type=payment&data.id=1"
 ```
+
+## Verificación de ms-resultados
+Directo contra el servicio (`127.0.0.1:8084`, hasta la etapa 7), con `.env` cargado y las funciones `Get-Token` y `Probar`. Swagger: `http://localhost:8084/swagger-ui.html`. Usa la "Carrera de hoy" de los datos iniciales (carrera 1, ciclistas 1 a 3, largada 08:00). Es la comprobación C5 + C6 de `docs/08-pruebas.md`. Se puede hacer una sola vez: para repetirla, `docker compose down -v`.
+
+```powershell
+$ms = 'http://localhost:8084'
+$org = Get-Token organizador1; $adm = Get-Token admin1; $c1 = Get-Token ciclista1
+$chip = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
+  client_id = 'chip-cronometraje'; client_secret = $env:CHIP_CLIENT_SECRET }).access_token
+$hoy = (Get-Date).ToString('yyyy-MM-dd')
+function Leer($token, $ciclista, $lat, $lon, $hora) {
+  Probar POST /api/lecturas $token "{`"idCiclista`":$ciclista,`"latitud`":$lat,`"longitud`":$lon,`"hora`":`"${hoy}T${hora}-03:00`"}"
+}
+$s = @(-31.428116, -64.187623); $p1 = @(-31.432679, -64.179404); $p2 = @(-31.424677, -64.176386)
+
+Leer $c1 1 $s[0] $s[1] '08:00:10'       # 403: un ciclista no manda lecturas (RN20)
+# A (ciclista1): completo, 12:20 a 26 km/h -> VALIDADO
+Leer $chip 1 $s[0] $s[1] '08:00:10'     # 201 SALIDA
+Leer $chip 1 $s[0] $s[1] '08:00:40'     # 200 repetida: se ignora (RN14)
+Leer $chip 1 $p1[0] $p1[1] '08:04:00'   # 201 CHECKPOINT
+Leer $chip 1 $p2[0] $p2[1] '08:08:00'   # 201 CHECKPOINT
+Leer $chip 1 $s[0] $s[1] '08:12:30'     # 201 LLEGADA (mismo lugar que la salida, RN13)
+# B (ciclista2): sin el checkpoint 2 -> EN_REVISION (RN16)
+Leer $chip 2 $s[0] $s[1] '08:00:05'
+Leer $chip 2 $p1[0] $p1[1] '08:04:30'
+Leer $chip 2 $s[0] $s[1] '08:13:00'
+# C (ciclista3): salida y un checkpoint, sin llegada -> DNF al cerrar (RN17)
+Leer $chip 3 $s[0] $s[1] '08:00:20'
+Leer $chip 3 $p1[0] $p1[1] '08:05:00'
+Leer $chip 3 -31.40 -64.15 '08:20:00'   # 422 lejos del circuito (RN12)
+Leer $chip 99 $s[0] $s[1] '08:00:00'    # 422 sin inscripción confirmada hoy (RN11)
+
+Probar GET /api/resultados/carreras/1/preliminar $org        # A 1.º; B EN_REVISION; C EN_CARRERA
+Probar PATCH /api/resultados/carreras/1/cierre $org          # 200: C pasa a DNF
+$b = ((Probar GET '/api/resultados/carreras/1/tiempos?estado=EN_REVISION' $adm).Substring(4) | ConvertFrom-Json)[0].id
+Probar PATCH /api/resultados/carreras/1/publicacion $org     # 403, solo el administrador
+Probar PATCH /api/resultados/carreras/1/publicacion $adm     # 409, B sigue EN_REVISION (RN19)
+Probar PATCH "/api/resultados/tiempos/$b/validacion" $adm '{"motivo":"Falla de la antena del checkpoint 2"}'   # 200 VALIDADO
+Probar PATCH /api/resultados/carreras/1/publicacion $adm     # 200: A 1.º, B 2.º con diferencias, C DNF al final
+Probar GET /api/resultados/carreras/1 $null                  # 200 sin token (F17)
+```
+
+Para corregir en vez de validar: `Probar PATCH "/api/resultados/tiempos/$b/correccion" $adm "{`"llegada`":`"${hoy}T08:14:00-03:00`",`"motivo`":`"...`"}"`. Para descartar: `.../descarte` con `{"motivo":"..."}` (figura como DNF).
 
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.

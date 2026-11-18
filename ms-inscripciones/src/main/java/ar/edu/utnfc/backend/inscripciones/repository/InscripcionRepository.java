@@ -2,6 +2,7 @@ package ar.edu.utnfc.backend.inscripciones.repository;
 
 import ar.edu.utnfc.backend.inscripciones.entity.EstadoInscripcion;
 import ar.edu.utnfc.backend.inscripciones.entity.Inscripcion;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -26,4 +27,8 @@ public interface InscripcionRepository extends JpaRepository<Inscripcion, Long> 
     List<Inscripcion> findByCarreraIdOrderByDorsal(Long carreraId);
 
     List<Inscripcion> findByCarreraIdAndEstadoOrderByDorsal(Long carreraId, EstadoInscripcion estado);
+
+    /** RN11 (ms-resultados): inscripciones del ciclista en carreras de esa fecha con ese estado. */
+    List<Inscripcion> findByCiclistaIdAndFechaCarreraAndEstado(Long ciclistaId, LocalDate fecha,
+            EstadoInscripcion estado);
 }

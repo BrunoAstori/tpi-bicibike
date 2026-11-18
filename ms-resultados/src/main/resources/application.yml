@@ -1,0 +1,48 @@
+# Perfil local (por defecto): el servicio corre desde el IDE contra los contenedores de docker compose.
+# Los valores por defecto coinciden con .env.example.
+server:
+  port: 8084
+
+spring:
+  application:
+    name: ms-resultados
+  datasource:
+    url: jdbc:postgresql://localhost:5436/${DB_RESULTADOS_NAME:resultados}
+    username: ${DB_RESULTADOS_USER:resultados}
+    password: ${DB_RESULTADOS_PASSWORD:resultados-dev}
+  jpa:
+    hibernate:
+      ddl-auto: update            # el esquema lo genera JPA desde las entidades (docs/05)
+    open-in-view: false
+    defer-datasource-initialization: true   # data.sql corre después de que Hibernate crea las tablas
+  sql:
+    init:
+      mode: always
+  jackson:
+    time-zone: America/Argentina/Cordoba
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/carreras}
+          jwk-set-uri: http://localhost:8180/realms/carreras/protocol/openid-connect/certs
+
+# Datos que se copian al abrir el cronometraje. Si no responden: 503 (solo para ciclistas que no están en la copia).
+ms-carreras:
+  url: http://localhost:8081
+ms-inscripciones:
+  url: http://localhost:8082
+servicios-timeout: 3s
+
+# Token de servicio de ms-resultados (client credentials, rol SERVICIO) para el padrón y el circuito.
+keycloak:
+  token-url: http://localhost:8180/realms/carreras/protocol/openid-connect/token
+  client-id: ms-resultados
+  client-secret: ${MS_RESULTADOS_CLIENT_SECRET:ms-resultados-secreto-dev}
+
+# Parámetros de negocio (docs/00-decisiones.md)
+resultados:
+  radio-metros: ${PUNTO_CONTROL_RADIO_METROS:50}          # RN12
+  velocidad-minima-kmh: ${VELOCIDAD_MINIMA_KMH:5}         # RN16
+  velocidad-maxima-kmh: ${VELOCIDAD_MAXIMA_KMH:60}        # RN16
+  cierre-frecuencia: PT1M                                 # RN17: cada minuto se cierran los que pasaron el tiempo límite

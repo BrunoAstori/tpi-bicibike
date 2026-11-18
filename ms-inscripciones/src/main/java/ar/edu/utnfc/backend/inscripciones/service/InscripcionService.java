@@ -5,6 +5,7 @@ import ar.edu.utnfc.backend.commons.excepciones.RecursoNoEncontradoException;
 import ar.edu.utnfc.backend.commons.excepciones.ReglaDeNegocioException;
 import ar.edu.utnfc.backend.inscripciones.cliente.CarrerasClient;
 import ar.edu.utnfc.backend.inscripciones.dto.InscripcionResponse;
+import ar.edu.utnfc.backend.inscripciones.dto.ParticipanteResponse;
 import ar.edu.utnfc.backend.inscripciones.entity.Ciclista;
 import ar.edu.utnfc.backend.inscripciones.entity.EstadoInscripcion;
 import ar.edu.utnfc.backend.inscripciones.entity.Inscripcion;
@@ -133,6 +134,20 @@ public class InscripcionService {
                 ? inscripcionRepository.findByCarreraIdOrderByDorsal(carreraId)
                 : inscripcionRepository.findByCarreraIdAndEstadoOrderByDorsal(carreraId, estado);
         return inscripciones.stream().map(InscripcionResponse::desde).toList();
+    }
+
+    /** Padrón para ms-resultados: inscriptos CONFIRMADOS de la carrera, por dorsal. */
+    @Transactional(readOnly = true)
+    public List<ParticipanteResponse> padron(Long carreraId) {
+        return inscripcionRepository.findByCarreraIdAndEstadoOrderByDorsal(carreraId, EstadoInscripcion.CONFIRMADA)
+                .stream().map(ParticipanteResponse::desde).toList();
+    }
+
+    /** RN11 (ms-resultados): inscripciones CONFIRMADAS del ciclista en carreras de esa fecha (0, 1 o más). */
+    @Transactional(readOnly = true)
+    public List<ParticipanteResponse> confirmadas(Long ciclistaId, LocalDate fecha) {
+        return inscripcionRepository.findByCiclistaIdAndFechaCarreraAndEstado(ciclistaId, fecha,
+                EstadoInscripcion.CONFIRMADA).stream().map(ParticipanteResponse::desde).toList();
     }
 
     /** F09: el ciclista cancela una inscripción propia. */
