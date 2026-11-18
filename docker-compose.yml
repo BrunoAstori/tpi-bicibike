@@ -1,5 +1,5 @@
 # Infraestructura del sistema. Los valores salen de .env (ver .env.example).
-# Los demás microservicios y el gateway se agregan en las etapas siguientes.
+# ms-resultados y el gateway se agregan en las etapas siguientes.
 
 # Configuración común de las bases; cada una agrega sus credenciales, puerto y volumen.
 x-postgres: &postgres
@@ -161,6 +161,49 @@ services:
       timeout: 5s
       retries: 20
       start_period: 30s
+
+  # No depende de ms-inscripciones para arrancar: si no responde, el cobro da 503 y los avisos se reintentan.
+  ms-pagos:
+    build: ./ms-pagos
+    depends_on:
+      db-pagos:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_PAGOS_NAME: ${DB_PAGOS_NAME}
+      DB_PAGOS_USER: ${DB_PAGOS_USER}
+      DB_PAGOS_PASSWORD: ${DB_PAGOS_PASSWORD}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      MS_PAGOS_CLIENT_SECRET: ${MS_PAGOS_CLIENT_SECRET}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN}
+      NGROK_DOMAIN: ${NGROK_DOMAIN}
+    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
+    ports:
+      - "127.0.0.1:8083:8080"
+    networks:
+      - red-interna
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # URL pública fija (NGROK_DOMAIN) para el webhook de Mercado Pago (D07). Inspector en http://localhost:4040.
+  ngrok:
+    image: ngrok/ngrok
+    command: http --url=${NGROK_DOMAIN} ms-pagos:8080
+    depends_on:
+      ms-pagos:
+        condition: service_healthy
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}
+    ports:
+      - "4040:4040"
+    networks:
+      - red-interna
 
 networks:
   red-interna:

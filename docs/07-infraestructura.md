@@ -18,12 +18,12 @@
 ## Contenedores (docker-compose.yml)
 - `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
 - `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
-- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081` y `ms-inscripciones` `127.0.0.1:8082`, para probarlos sin gateway.
+- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081`, `ms-inscripciones` `127.0.0.1:8082` y `ms-pagos` `127.0.0.1:8083`, para probarlos sin gateway.
 - Usuarios de prueba con id fijo en `realm-export.json` (`11111111-...` ciclista1, `22222222-...` ciclista2, `33333333-...` ciclista3, `44444444-...` organizador1, `55555555-...` admin1): ese id es el `sub` del token y los datos iniciales de cada base lo usan. Si se cambia el realm, hay que reimportarlo: `docker compose down -v`.
 - Validación del JWT en cada servicio: `issuer-uri` (el `iss` exigido, `http://localhost:8180/realms/carreras`) y `jwk-set-uri` (las claves públicas, en `http://keycloak:8080/...` dentro de Docker). Con los dos, el servicio no necesita llegar a `localhost:8180` desde el contenedor.
 - Zona horaria: las imágenes de los servicios arrancan con `-Duser.timezone=America/Argentina/Cordoba` y los datos iniciales calculan "hoy" en hora de Córdoba (los contenedores están en UTC).
 - `api-gateway`: puerto 8080.
-- `ngrok`: túnel al gateway con dominio fijo.
+- `ngrok`: túnel con dominio fijo (`NGROK_DOMAIN`), inspector en `http://localhost:4040`. Hasta la etapa 7 apunta a `ms-pagos:8080`; después, al gateway.
 - Orden con `depends_on` + `condition: service_healthy`: bases → Keycloak → microservicios → gateway → ngrok. Red interna común; los servicios se llaman por nombre (`http://ms-carreras:8080`).
 
 ## Configuración por entorno
@@ -370,6 +370,29 @@ $jobs | Remove-Job
 $mia = (Invoke-RestMethod -Uri "$ms/api/inscripciones/mias" -Headers @{ Authorization = "Bearer $c1" }) |
   Where-Object { $_.carreraId -eq 3 -and $_.estado -eq 'PENDIENTE_PAGO' }
 Probar PATCH "/api/inscripciones/$($mia.id)/cancelacion" $c1
+```
+
+## Verificación de ms-pagos
+Directo contra el servicio (`127.0.0.1:8083`, hasta la etapa 7), con `.env` cargado (`MP_ACCESS_TOKEN`, `NGROK_AUTHTOKEN` y `NGROK_DOMAIN` completos) y las funciones `Get-Token` y `Probar` de las secciones anteriores. Swagger: `http://localhost:8083/swagger-ui.html`. Inspector de ngrok (avisos que llegan de Mercado Pago): `http://localhost:4040`.
+
+```powershell
+$c1 = Get-Token ciclista1; $c2 = Get-Token ciclista2
+# 1. ciclista1 se inscribe en la carrera 3 (contra ms-inscripciones): 201 PENDIENTE_PAGO
+$ms = 'http://localhost:8082'
+$id = ((Probar POST /api/inscripciones $c1 '{"carreraId":3}').Substring(4) | ConvertFrom-Json).id
+$ms = 'http://localhost:8083'
+Probar POST /api/pagos $null "{`"inscripcionId`":$id}"          # 401
+Probar POST /api/pagos $c2 "{`"inscripcionId`":$id}"            # 403, inscripción ajena
+$r = Probar POST /api/pagos $c1 "{`"inscripcionId`":$id}"; $r   # 201, PENDIENTE y linkPago (init_point de Mercado Pago)
+Probar POST /api/pagos $c1 '{"inscripcionId":1}'                # 409, la 1 ya está CONFIRMADA
+# 2. Abrir linkPago en el navegador y pagar con un usuario comprador de prueba (tarjeta de prueba aprobada).
+#    Mercado Pago avisa a https://$env:NGROK_DOMAIN/api/pagos/webhook (se ve en el inspector de ngrok).
+# 3. El pago queda APROBADO y la inscripción CONFIRMADA:
+$pago = ($r.Substring(4) | ConvertFrom-Json).id
+Probar GET "/api/pagos/$pago" $c1                               # estado APROBADO
+$ms = 'http://localhost:8082'; Probar GET "/api/inscripciones/$id" $c1   # estado CONFIRMADA
+# Webhook de un pago que Mercado Pago no conoce, vía ngrok: 200, se ignora y queda en el log
+Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$env:NGROK_DOMAIN/api/pagos/webhook?type=payment&data.id=1"
 ```
 
 Para la defensa: `docker compose pull` y build previos (conexión lenta en la facultad); si hace falta, `docker save` de las imágenes. Si algo no corre, mostrar los comandos de los pasos 3 a 5.
