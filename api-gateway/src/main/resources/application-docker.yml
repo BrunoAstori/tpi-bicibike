@@ -1,0 +1,13 @@
+# Perfil docker (SPRING_PROFILES_ACTIVE=docker): dentro de la red de compose, los servicios se llaman por nombre.
+servicios:
+  carreras: http://ms-carreras:8080
+  inscripciones: http://ms-inscripciones:8080
+  pagos: http://ms-pagos:8080
+  resultados: http://ms-resultados:8080
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://keycloak:8080/realms/carreras/protocol/openid-connect/certs

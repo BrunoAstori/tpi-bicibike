@@ -1,6 +1,9 @@
 # Perfil local (por defecto): el servicio corre desde el IDE contra los contenedores de docker compose.
 # Los valores por defecto coinciden con .env.example.
 server:
+  # Respeta los encabezados X-Forwarded-* del gateway: Location y Swagger salen con la URL del gateway.
+  # Es seguro porque al servicio solo se llega desde la red interna (D08).
+  forward-headers-strategy: framework
   port: 8083
 
 spring:

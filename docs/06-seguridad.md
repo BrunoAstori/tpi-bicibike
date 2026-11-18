@@ -42,7 +42,7 @@
         .accessDeniedHandler(errores))          // rol insuficiente
 ```
 
-- **Gateway**: no usa `commons` (WebFlux, D11). Para que sus 401 y 403 tengan este formato hay que configurarlo aparte en la etapa 7.
+- **Gateway**: no usa `commons` (WebFlux, D11). Sus 401 y 403 se escriben con el mismo formato en `api-gateway/.../SeguridadConfig.error`, y la conversión de roles de Keycloak está repetida ahí (`rolesDeKeycloak`). El gateway rechaza también los endpoints internos con token de usuario (403).
 
 ## Cómo comprobarlo
 Usuarios de prueba: ciclista1, ciclista2, ciclista3, organizador1, admin1, más el cliente chip-cronometraje. Gateway `http://localhost:8080`, Keycloak `http://localhost:8180`.

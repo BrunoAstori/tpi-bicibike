@@ -11,4 +11,7 @@ mvn -f ms-inscripciones/pom.xml clean package
 mvn -f ms-pagos/pom.xml clean package
 mvn -f ms-resultados/pom.xml clean package
 
+# Gateway (no usa commons)
+mvn -f api-gateway/pom.xml clean package
+
 docker compose build
