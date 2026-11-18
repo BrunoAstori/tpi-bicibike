@@ -8,5 +8,6 @@ mvn -f commons/pom.xml clean install
 # Microservicios: compilan, corren los tests y generan target/<servicio>.jar
 mvn -f ms-carreras/pom.xml clean package
 mvn -f ms-inscripciones/pom.xml clean package
+mvn -f ms-pagos/pom.xml clean package
 
 docker compose build

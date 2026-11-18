@@ -49,7 +49,7 @@ Operaciones sin endpoint: el vencimiento de inscripciones a las 48 h es una tare
 ## ms-pagos
 | Microservicio | Recurso | Método HTTP | Endpoint | Operación de negocio | Seguridad |
 |---|---|---|---|---|---|
-| ms-pagos | Pagos | POST | /api/pagos | Generar el cobro de una inscripción en Mercado Pago y devolver el enlace de pago | Servicio interno (ms-inscripciones) |
+| ms-pagos | Pagos | POST | /api/pagos | Generar el cobro de una inscripción PENDIENTE_PAGO en Mercado Pago y devolver el enlace de pago (si ya hay uno pendiente, devuelve el mismo) | Ciclista (propio: ms-pagos consulta la inscripción a ms-inscripciones con el token del ciclista) |
 | ms-pagos | Pagos | GET | /api/pagos/{id} | Consultar el estado de un pago | Ciclista (propio), Administrador |
 | ms-pagos | Pagos | GET | /api/pagos?inscripcionId={id} | Consultar los pagos de una inscripción | Ciclista (propio), Organizador, Administrador |
 | ms-pagos | Pagos | GET | /api/pagos?estado={estado} | Listar pagos por estado | Administrador |

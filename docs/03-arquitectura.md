@@ -63,8 +63,8 @@ Todo se despliega con Docker Compose. Los microservicios no publican puertos fue
 | Origen → Destino | Para qué | Si el destino no responde |
 |---|---|---|
 | ms-inscripciones → ms-carreras | Carrera, fecha, precio y categorías para validar e inscribir | 503, no se crea la inscripción |
-| ms-inscripciones → ms-pagos | Generar el cobro; solicitar reembolso | 503 / el reembolso queda pendiente |
-| ms-pagos → ms-inscripciones | Avisar pago aprobado | Reintentos (tabla `aviso_confirmacion`), idempotente |
+| ms-pagos → ms-inscripciones | Al generar el cobro: consultar la inscripción con el token del ciclista (estado, precio y propiedad) | 503, no se crea el cobro |
+| ms-pagos → ms-inscripciones | Avisar pago aprobado (token de servicio de ms-pagos, rol SERVICIO) | Reintentos cada 30 s (marca `aviso_pendiente` en el pago), idempotente |
 | ms-resultados → ms-carreras | Circuito, puntos de control, tandas y categorías | Se usa la copia guardada (`punto_control_copia`) |
 | ms-resultados → ms-inscripciones | Padrón de inscriptos confirmados | Se usa la copia guardada (`participante`) |
 | ms-carreras → OSRM | Trazado y distancia del circuito | 502, el circuito no se guarda |

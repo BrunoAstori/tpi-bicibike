@@ -27,12 +27,9 @@ Cardinalidad: ciclista 1 – 0..N inscripcion.
 ## db-pagos (ms-pagos)
 | Entidad | Contenido | Claves y restricciones |
 |---|---|---|
-| pago | inscripción, ciclista_keycloak_id, monto, medio (MERCADO_PAGO, EFECTIVO, TRANSFERENCIA), estado (PENDIENTE, APROBADO, RECHAZADO, REEMBOLSADO), ids de Mercado Pago, link_pago, fechas, registrado_por, validado_por | REF inscripcion_id; UK mp_payment_id |
-| reembolso | pago, monto, estado, mp_refund_id, fecha | FK pago_id, UK (un reembolso por pago) |
-| notificacion_webhook | aviso recibido de Mercado Pago, si fue procesado | UK mp_notification_id (idempotencia) |
-| aviso_confirmacion | aviso pendiente a ms-inscripciones de pago aprobado, intentos, próximo intento | FK pago_id |
+| pago | inscripción, ciclista_keycloak_id, monto, estado (PENDIENTE, APROBADO, RECHAZADO), mp_preference_id, mp_payment_id, link_pago, fecha_creacion, fecha_actualizacion, aviso_pendiente (falta confirmar la inscripción: se reintenta), para_reembolso (RN08: pago aprobado sobre una inscripción vencida o cancelada) | REF inscripcion_id; UK mp_payment_id |
 
-Cardinalidades: pago 1 – 0..1 reembolso; pago 1 – 0..N aviso_confirmacion.
+Implementado (etapa 5): una sola tabla. La idempotencia del webhook sale del estado del pago (un aviso de un pago ya APROBADO no cambia nada) y de `mp_payment_id` único; el aviso pendiente es una marca en el pago en vez de una tabla aparte. Pagos manuales (F19) y reembolsos (F10) no se implementan: sin medio, registrado_por, validado_por ni tabla `reembolso`.
 
 ## db-resultados (ms-resultados)
 | Entidad | Contenido | Claves y restricciones |

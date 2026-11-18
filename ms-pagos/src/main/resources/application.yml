@@ -1,0 +1,46 @@
+# Perfil local (por defecto): el servicio corre desde el IDE contra los contenedores de docker compose.
+# Los valores por defecto coinciden con .env.example.
+server:
+  port: 8083
+
+spring:
+  application:
+    name: ms-pagos
+  datasource:
+    url: jdbc:postgresql://localhost:5435/${DB_PAGOS_NAME:pagos}
+    username: ${DB_PAGOS_USER:pagos}
+    password: ${DB_PAGOS_PASSWORD:pagos-dev}
+  jpa:
+    hibernate:
+      ddl-auto: update            # el esquema lo genera JPA desde las entidades (docs/05)
+    open-in-view: false
+  jackson:
+    time-zone: America/Argentina/Cordoba
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/carreras}
+          jwk-set-uri: http://localhost:8180/realms/carreras/protocol/openid-connect/certs
+
+# Consulta de la inscripción (con el token del ciclista) y aviso de pago aprobado (con el token de servicio).
+ms-inscripciones:
+  url: http://localhost:8082
+  timeout: 3s
+
+# Token de servicio de ms-pagos (client credentials, rol SERVICIO) para confirmar inscripciones.
+keycloak:
+  token-url: http://localhost:8180/realms/carreras/protocol/openid-connect/token
+  client-id: ms-pagos
+  client-secret: ${MS_PAGOS_CLIENT_SECRET:ms-pagos-secreto-dev}
+
+# Mercado Pago (sandbox). El access token sale solo de la variable de entorno: nunca en el código ni en los logs.
+mercadopago:
+  url: https://api.mercadopago.com
+  access-token: ${MP_ACCESS_TOKEN:}
+  timeout: 10s
+  notification-url: https://${NGROK_DOMAIN:sin-dominio}/api/pagos/webhook
+  back-url: https://${NGROK_DOMAIN:sin-dominio}/api/carreras
+
+pagos:
+  aviso-frecuencia: PT30S         # F07: cada 30 s se reintentan los avisos a ms-inscripciones que fallaron
