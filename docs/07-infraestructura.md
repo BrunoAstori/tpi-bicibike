@@ -16,14 +16,14 @@
 | Pruebas | JUnit 5, Postman + Newman |
 
 ## Contenedores (docker-compose.yml)
-- `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). Hasta la etapa 7 las cuatro bases de los microservicios publican en `127.0.0.1` los puertos 5433 (carreras), 5434 (inscripciones), 5435 (pagos) y 5436 (resultados), solo para inspeccionarlas; `keycloak-db` no publica ninguno.
+- `db-carreras`, `db-inscripciones`, `db-pagos`, `db-resultados`, `keycloak-db`: PostgreSQL 18 con volumen y healthcheck (`pg_isready`). No publican puertos (D08). Para inspeccionar una base: `docker compose exec db-carreras psql -U carreras -d carreras`.
 - `keycloak`: `start-dev --import-realm` con `keycloak/realm-export.json` montado en `/opt/keycloak/data/import`; admin inicial con `KC_BOOTSTRAP_ADMIN_USERNAME` y `KC_BOOTSTRAP_ADMIN_PASSWORD`. Puerto 8180. Healthcheck sobre `/health/ready` en el puerto de management 9000. `KC_HOSTNAME` fija el issuer de los tokens en `http://localhost:8180/realms/carreras`, también para los que se piden por la red interna.
-- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados. Escuchan en el 8080 dentro de la red. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Hasta la etapa 7, `ms-carreras` publica `127.0.0.1:8081`, `ms-inscripciones` `127.0.0.1:8082`, `ms-pagos` `127.0.0.1:8083` y `ms-resultados` `127.0.0.1:8084`, para probarlos sin gateway.
+- `ms-carreras`, `ms-inscripciones`, `ms-pagos`, `ms-resultados`: sin puertos publicados (D08). Escuchan en el 8080 dentro de la red y se llega a ellos solo por el gateway. Healthcheck sobre `/actuator/health` con bash, porque la imagen no trae curl. Con `server.forward-headers-strategy: framework` usan los `X-Forwarded-*` del gateway para armar sus URLs (el `Location` de un 201 y los enlaces de Swagger salen con `localhost:8080`).
 - Usuarios de prueba con id fijo en `realm-export.json` (`11111111-...` ciclista1, `22222222-...` ciclista2, `33333333-...` ciclista3, `44444444-...` organizador1, `55555555-...` admin1): ese id es el `sub` del token y los datos iniciales de cada base lo usan. Si se cambia el realm, hay que reimportarlo: `docker compose down -v`.
 - Validación del JWT en cada servicio: `issuer-uri` (el `iss` exigido, `http://localhost:8180/realms/carreras`) y `jwk-set-uri` (las claves públicas, en `http://keycloak:8080/...` dentro de Docker). Con los dos, el servicio no necesita llegar a `localhost:8180` desde el contenedor.
 - Zona horaria: las imágenes de los servicios arrancan con `-Duser.timezone=America/Argentina/Cordoba` y los datos iniciales calculan "hoy" en hora de Córdoba (los contenedores están en UTC).
-- `api-gateway`: puerto 8080.
-- `ngrok`: túnel con dominio fijo (`NGROK_DOMAIN`), inspector en `http://localhost:4040`. Hasta la etapa 7 apunta a `ms-pagos:8080`; después, al gateway.
+- `api-gateway`: Spring Cloud Gateway (Spring Cloud 2025.1.4, Boot 4.1.2), puerto 8080. Rutas a los 4 servicios y validación del JWT y del rol por ruta (`api-gateway/.../SeguridadConfig`). Swagger de cada servicio en `http://localhost:8080/docs/<carreras|inscripciones|pagos|resultados>/swagger-ui.html`. `trusted-proxies` (redes privadas y localhost): solo para esos orígenes agrega los `X-Forwarded-*`.
+- `ngrok`: túnel con dominio fijo (`NGROK_DOMAIN`) hacia `api-gateway:8080`, inspector en `http://localhost:4040`. Mercado Pago llama a `https://<NGROK_DOMAIN>/api/pagos/webhook`.
 - Orden con `depends_on` + `condition: service_healthy`: bases → Keycloak → microservicios → gateway → ngrok. Red interna común; los servicios se llaman por nombre (`http://ms-carreras:8080`).
 
 ## Configuración por entorno
@@ -57,16 +57,190 @@ Requisitos: Docker con Compose v2, JDK 25, Maven 3.9.
 2. `cp .env.example .env` y completar (Mercado Pago sandbox, ngrok).
 3. `./build.sh` (compila, corre tests y construye imágenes).
 4. `docker compose up -d`.
-5. `docker compose ps`: todo `healthy`. Keycloak en `http://localhost:8180` (realm `carreras`), gateway en `http://localhost:8080`, Swagger de cada servicio publicado por el gateway.
+5. `docker compose ps`: todo `healthy` (ngrok no tiene healthcheck: alcanza con `Up`). Desde cero tarda unos 2 minutos. Keycloak en `http://localhost:8180` (realm `carreras`), gateway en `http://localhost:8080`, Swagger de cada servicio publicado por el gateway.
 6. Importar la colección de Postman y correr el flujo.
 
 Detener: `docker compose down`. Reiniciar desde cero (borra datos): `docker compose down -v`.
+
+## Demo completa por el gateway (PowerShell)
+Todo va por `http://localhost:8080`: los microservicios ya no publican puertos. Comandos de a uno, para pegar en PowerShell (Windows PowerShell 5.1 o PowerShell 7) desde la raíz del repositorio, con los contenedores levantados (`docker compose ps`: todo `healthy`). Usa los datos iniciales de `docs/05-datos.md`. El cronometraje de la "Carrera de hoy" se puede hacer una sola vez: para repetir la demo desde cero, `docker compose down -v` y `docker compose up -d --wait`.
+
+Los tokens duran 5 minutos: si una respuesta da 401, volver a pedirlos (paso 0.3).
+
+### 0. Preparación
+```powershell
+# 0.1 Variables de .env (contraseña de prueba, secreto del chip, dominio de ngrok)
+Get-Content .env | ForEach-Object { if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] } }
+
+# 0.2 Funciones: token de usuario, token del chip y "Probar" (muestra código HTTP y cuerpo, también en errores)
+$gw = 'http://localhost:8080'
+$tokenUrl = 'http://localhost:8180/realms/carreras/protocol/openid-connect/token'
+function Get-Token($usuario) {
+  (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'password'; client_id = 'carreras-api';
+    username = $usuario; password = $env:TEST_USER_PASSWORD }).access_token
+}
+function Get-TokenChip {
+  (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
+    client_id = 'chip-cronometraje'; client_secret = $env:CHIP_CLIENT_SECRET }).access_token
+}
+function Probar($metodo, $ruta, $token, $cuerpo) {
+  $headers = @{}
+  if ($token) { $headers.Authorization = "Bearer $token" }
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing -Method $metodo -Uri "$gw$ruta" -Headers $headers -ContentType 'application/json' -Body $cuerpo
+    "$($r.StatusCode) $($r.Content)"
+  } catch {
+    $texto = $_.ErrorDetails.Message
+    if (-not $texto) { $texto = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() }
+    "$([int]$_.Exception.Response.StatusCode) $texto"
+  }
+}
+function Cuerpo($respuesta) { $respuesta.Substring(4) | ConvertFrom-Json }
+
+# 0.3 Tokens (repetir este paso si algo da 401 por token vencido)
+$org = Get-Token organizador1; $adm = Get-Token admin1
+$c1 = Get-Token ciclista1; $c2 = Get-Token ciclista2; $c3 = Get-Token ciclista3
+$chip = Get-TokenChip
+```
+
+### 1. Visitante: carreras publicadas, sin token (F04)
+```powershell
+Probar GET /api/carreras
+```
+
+### 2. Organizador: circuito con OSRM, carrera, categoría, tanda y publicación (F02, F03)
+```powershell
+# 2.1 Circuito cerrado en el Parque Sarmiento: 201, distanciaKm 5.366 (de OSRM), Location en localhost:8080
+$r = Probar POST /api/circuitos $org '{"nombre":"Vuelta al Parque","puntos":[{"latitud":-31.428116,"longitud":-64.187623},{"latitud":-31.432679,"longitud":-64.179404},{"latitud":-31.424677,"longitud":-64.176386},{"latitud":-31.428116,"longitud":-64.187623}]}'; $r
+$circuito = (Cuerpo $r).id
+
+# 2.2 Carrera en borrador dentro de 7 días
+$fecha = (Get-Date).AddDays(7).ToString('yyyy-MM-dd')
+$r = Probar POST /api/carreras $org "{`"circuitoId`":$circuito,`"nombre`":`"Demo`",`"fecha`":`"$fecha`",`"precio`":12000,`"tiempoLimiteMin`":180}"; $r
+$carrera = (Cuerpo $r).id
+
+# 2.3 Categoría de ciclista1 (varón de 26 años): Elite / Sub23
+$r = Probar POST "/api/carreras/$carrera/categorias" $org '{"nombre":"Elite / Sub23","genero":"M","edadMin":19,"edadMax":29,"dorsalDesde":1,"dorsalHasta":99}'; $r
+$categoria = (Cuerpo $r).id
+
+# 2.4 Otra categoría superpuesta en edad y género: 422 (D22)
+Probar POST "/api/carreras/$carrera/categorias" $org '{"nombre":"Sub30","genero":"M","edadMin":25,"edadMax":32,"dorsalDesde":700,"dorsalHasta":749}'
+
+# 2.5 Tanda de las 09:00 con esa categoría
+Probar POST "/api/carreras/$carrera/tandas" $org "{`"horaLargada`":`"09:00`",`"categoriaIds`":[$categoria]}"
+
+# 2.6 Publicar: estado PUBLICADA, ya visible sin token
+Probar PATCH "/api/carreras/$carrera/publicacion" $org
+Probar GET "/api/carreras/$carrera"
+```
+
+### 3. Ciclista: inscripción (F05, RN01–RN05)
+```powershell
+# 3.1 Perfil propio (ya cargado en los datos iniciales)
+Probar GET /api/ciclistas/me $c1
+
+# 3.2 Inscribirse: 201 PENDIENTE_PAGO, categoría Elite / Sub23, dorsal 1, vence en 48 h
+$r = Probar POST /api/inscripciones $c1 "{`"carreraId`":$carrera}"; $r
+$inscripcion = (Cuerpo $r).id
+
+# 3.3 Otra vez: 409, inscripción duplicada (RN03)
+Probar POST /api/inscripciones $c1 "{`"carreraId`":$carrera}"
+```
+
+### 4. Pago con Mercado Pago y webhook (F06, F07, RN07, RN08)
+```powershell
+# 4.1 Generar el cobro: 201 PENDIENTE con linkPago (checkout de Mercado Pago)
+$r = Probar POST /api/pagos $c1 "{`"inscripcionId`":$inscripcion}"; $r
+$pago = (Cuerpo $r).id
+
+# 4.2 Abrir el checkout y pagar con el usuario comprador de prueba y una tarjeta de prueba aprobada
+Start-Process (Cuerpo $r).linkPago
+
+# 4.3 Mercado Pago avisa a https://<NGROK_DOMAIN>/api/pagos/webhook (se ve en http://localhost:4040).
+#     Unos segundos después: pago APROBADO e inscripción CONFIRMADA
+$c1 = Get-Token ciclista1
+Probar GET "/api/pagos/$pago" $c1
+Probar GET "/api/inscripciones/$inscripcion" $c1
+
+# 4.4 Webhook de un pago que Mercado Pago no conoce, por ngrok: 200, se ignora y queda en el log de ms-pagos (RN07)
+(Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$env:NGROK_DOMAIN/api/pagos/webhook?type=payment&data.id=1").StatusCode
+```
+
+### 5. Seguridad (RN20, comprobación C7)
+```powershell
+Probar POST /api/inscripciones $null '{"carreraId":3}'                                   # 401 sin token
+Probar GET /api/inscripciones/mias ($c1.Substring(0, $c1.Length - 5) + 'xxxxx')         # 401 token alterado
+Probar POST /api/lecturas $c1 '{}'                                                       # 403 un ciclista no manda lecturas
+Probar GET /api/inscripciones/2 $c1                                                      # 403 inscripción de ciclista2
+Probar PATCH /api/inscripciones/1/confirmacion $c1                                       # 403 endpoint interno (solo rol SERVICIO)
+Probar PATCH /api/resultados/carreras/1/publicacion $org                                 # 403 solo el administrador publica
+```
+
+### 6. Cronometraje en vivo de la "Carrera de hoy" (F11–F13, comprobación C5)
+Carrera 1, ciclistas 1, 2 y 3 confirmados, largada hoy a las 08:00. A completa el recorrido, B se saltea el checkpoint 2 y C abandona.
+```powershell
+$chip = Get-TokenChip
+$hoy = (Get-Date).ToString('yyyy-MM-dd')
+function Leer($ciclista, $lat, $lon, $hora) {
+  Probar POST /api/lecturas $chip "{`"idCiclista`":$ciclista,`"latitud`":$lat,`"longitud`":$lon,`"hora`":`"${hoy}T${hora}-03:00`"}"
+}
+# A (ciclista1): salida, repetida, checkpoints y llegada en el mismo lugar que la salida
+Leer 1 -31.428116 -64.187623 '08:00:10'     # 201 SALIDA
+Leer 1 -31.428116 -64.187623 '08:00:40'     # 200 repetida, se ignora (RN14)
+Leer 1 -31.432679 -64.179404 '08:04:00'     # 201 CHECKPOINT
+Leer 1 -31.424677 -64.176386 '08:08:00'     # 201 CHECKPOINT
+Leer 1 -31.428116 -64.187623 '08:12:30'     # 201 LLEGADA (RN13): 12:20, 26 km/h, VALIDADO
+# B (ciclista2): sin el checkpoint 2
+Leer 2 -31.428116 -64.187623 '08:00:05'
+Leer 2 -31.432679 -64.179404 '08:04:30'
+Leer 2 -31.428116 -64.187623 '08:13:00'     # LLEGADA: EN_REVISION, falta un checkpoint (RN16)
+# C (ciclista3): salida y un checkpoint, sin llegada
+Leer 3 -31.428116 -64.187623 '08:00:20'
+Leer 3 -31.432679 -64.179404 '08:05:00'
+Leer 3 -31.40 -64.15 '08:20:00'             # 422 lejos del circuito (RN12)
+Leer 99 -31.428116 -64.187623 '08:00:00'    # 422 sin inscripción confirmada hoy (RN11)
+
+# Preliminar: A 1.º, B EN_REVISION, C EN_CARRERA
+$org = Get-Token organizador1
+Probar GET /api/resultados/carreras/1/preliminar $org
+
+# Cierre del cronometraje: C pasa a DNF (RN17)
+Probar PATCH /api/resultados/carreras/1/cierre $org
+```
+
+### 7. Revisión y publicación (F14–F17, comprobación C6)
+```powershell
+$adm = Get-Token admin1
+# 7.1 El tiempo de B, con sus lecturas y la inconsistencia
+$r = Probar GET '/api/resultados/carreras/1/tiempos?estado=EN_REVISION' $adm; $r
+$b = (Cuerpo $r)[0].id
+
+# 7.2 Publicar con B en revisión: 409 (RN19)
+Probar PATCH /api/resultados/carreras/1/publicacion $adm
+
+# 7.3 El administrador valida a B (o corrige: .../correccion con {"llegada":"...","motivo":"..."}; o descarta: .../descarte)
+Probar PATCH "/api/resultados/tiempos/$b/validacion" $adm '{"motivo":"Falla de la antena del checkpoint 2"}'
+
+# 7.4 Publicar: 200. A 1.º, B 2.º con diferencia de 35 s, C DNF al final
+Probar PATCH /api/resultados/carreras/1/publicacion $adm
+
+# 7.5 Cualquier visitante, sin token (F17)
+Probar GET /api/resultados/carreras/1
+Probar GET /api/resultados/carreras/1/categorias/103
+```
+
+### 8. Cancelación sin reembolso (F09, RN09)
+```powershell
+# Inscripción 5: ciclista3 CONFIRMADO en la carrera en dos días (faltan menos de 72 h): CANCELADA, conReembolso false
+$c3 = Get-Token ciclista3
+Probar PATCH /api/inscripciones/5/cancelacion $c3
+```
 
 ## Verificación de Keycloak
 Desde la raíz del repositorio, con los contenedores levantados y `.env` creado. Primero en Git Bash:
 
 ```bash
-docker compose ps    # los seis servicios tienen que estar (healthy)
+docker compose ps    # todos tienen que estar (healthy)
 
 set -a; source .env; set +a
 TOKEN_URL=$KEYCLOAK_URL/realms/carreras/protocol/openid-connect/token
@@ -91,7 +265,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST "$TOKEN_URL" -d grant_type=pass
 Los mismos comandos en PowerShell (Windows PowerShell 5.1 o PowerShell 7):
 
 ```powershell
-docker compose ps    # los seis servicios tienen que estar (healthy)
+docker compose ps    # todos tienen que estar (healthy)
 
 # Carga .env en variables de entorno (ignora comentarios y líneas vacías)
 Get-Content .env | ForEach-Object {
@@ -124,12 +298,12 @@ try {
 Para comprobar que el realm se importa solo: `docker compose down -v`, `docker compose up -d --wait` y repetir los comandos.
 
 ## Verificación de ms-carreras
-Directo contra el servicio (`127.0.0.1:8081`, hasta la etapa 7), con `.env` cargado y `TOKEN_URL` / `$tokenUrl` definidos como en la sección anterior. Swagger: `http://localhost:8081/swagger-ui.html` (botón "Authorize" para pegar el token).
+Por el gateway (`localhost:8080`), con `.env` cargado y `TOKEN_URL` / `$tokenUrl` definidos como en la sección anterior. Swagger: `http://localhost:8080/docs/carreras/swagger-ui.html` (botón "Authorize" para pegar el token).
 
 En Git Bash:
 
 ```bash
-MS=http://localhost:8081
+MS=http://localhost:8080
 token() { curl -s -X POST "$TOKEN_URL" -d grant_type=password -d client_id=carreras-api \
   -d username=$1 -d "password=$TEST_USER_PASSWORD" | sed -E 's/.*"access_token":"([^"]+)".*/\1/'; }
 ORG=$(token organizador1); CIC=$(token ciclista1)
@@ -169,7 +343,7 @@ curl -s $MS/api/carreras
 En PowerShell:
 
 ```powershell
-$ms = 'http://localhost:8081'
+$ms = 'http://localhost:8080'
 function Get-Token($usuario) {
   (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'password'; client_id = 'carreras-api';
     username = $usuario; password = $env:TEST_USER_PASSWORD }).access_token
@@ -207,12 +381,12 @@ Probar GET /api/carreras                                                     # 2
 ```
 
 ## Verificación de ms-inscripciones
-Directo contra el servicio (`127.0.0.1:8082`, hasta la etapa 7), con `.env` cargado y las funciones de la sección anterior (`token` / `Get-Token`, y `Probar` en PowerShell). Swagger: `http://localhost:8082/swagger-ui.html`. Usa los datos iniciales de `docs/05-datos.md` (ciclista1 a 3 con perfil, carrera 3 con inscripciones abiertas, inscripciones 4 y 5).
+Por el gateway (`localhost:8080`), con `.env` cargado y las funciones de la sección anterior (`token` / `Get-Token`, y `Probar` en PowerShell). Swagger: `http://localhost:8080/docs/inscripciones/swagger-ui.html`. Usa los datos iniciales de `docs/05-datos.md` (ciclista1 a 3 con perfil, carrera 3 con inscripciones abiertas, inscripciones 4 y 5).
 
 En Git Bash:
 
 ```bash
-MS=http://localhost:8082
+MS=http://localhost:8080
 C1=$(token ciclista1); C2=$(token ciclista2); C3=$(token ciclista3)
 # Token de servicio de ms-pagos (client credentials, rol SERVICIO): el único que puede confirmar
 PAGOS=$(curl -s -X POST "$TOKEN_URL" -d grant_type=client_credentials -d client_id=ms-pagos \
@@ -263,7 +437,7 @@ docker compose start ms-carreras
 En PowerShell:
 
 ```powershell
-$ms = 'http://localhost:8082'
+$ms = 'http://localhost:8080'
 $c1 = Get-Token ciclista1; $c2 = Get-Token ciclista2; $c3 = Get-Token ciclista3
 # Token de servicio de ms-pagos (client credentials, rol SERVICIO): el único que puede confirmar
 $pagos = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
@@ -297,7 +471,7 @@ Get-Content .env | ForEach-Object {
   if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
 }
 $tokenUrl = 'http://localhost:8180/realms/carreras/protocol/openid-connect/token'
-$ms = 'http://localhost:8082'
+$ms = 'http://localhost:8080'
 function Get-Token($usuario) {
   (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'password'; client_id = 'carreras-api';
     username = $usuario; password = $env:TEST_USER_PASSWORD }).access_token
@@ -353,7 +527,7 @@ $jobs = 1..2 | ForEach-Object {
     param($token, $inicio)
     while ((Get-Date) -lt $inicio) { Start-Sleep -Milliseconds 5 }
     try {
-      $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8082/api/inscripciones' `
+      $r = Invoke-WebRequest -UseBasicParsing -Method Post -Uri 'http://localhost:8080/api/inscripciones' `
         -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body '{"carreraId":3}'
       "$($r.StatusCode) $($r.Content)"
     } catch {
@@ -373,14 +547,12 @@ Probar PATCH "/api/inscripciones/$($mia.id)/cancelacion" $c1
 ```
 
 ## Verificación de ms-pagos
-Directo contra el servicio (`127.0.0.1:8083`, hasta la etapa 7), con `.env` cargado (`MP_ACCESS_TOKEN`, `NGROK_AUTHTOKEN` y `NGROK_DOMAIN` completos) y las funciones `Get-Token` y `Probar` de las secciones anteriores. Swagger: `http://localhost:8083/swagger-ui.html`. Inspector de ngrok (avisos que llegan de Mercado Pago): `http://localhost:4040`.
+Por el gateway (`localhost:8080`), con `.env` cargado (`MP_ACCESS_TOKEN`, `NGROK_AUTHTOKEN` y `NGROK_DOMAIN` completos) y las funciones `Get-Token` y `Probar` de las secciones anteriores. Swagger: `http://localhost:8080/docs/pagos/swagger-ui.html`. Inspector de ngrok (avisos que llegan de Mercado Pago): `http://localhost:4040`.
 
 ```powershell
 $c1 = Get-Token ciclista1; $c2 = Get-Token ciclista2
-# 1. ciclista1 se inscribe en la carrera 3 (contra ms-inscripciones): 201 PENDIENTE_PAGO
-$ms = 'http://localhost:8082'
+# 1. ciclista1 se inscribe en la carrera 3: 201 PENDIENTE_PAGO
 $id = ((Probar POST /api/inscripciones $c1 '{"carreraId":3}').Substring(4) | ConvertFrom-Json).id
-$ms = 'http://localhost:8083'
 Probar POST /api/pagos $null "{`"inscripcionId`":$id}"          # 401
 Probar POST /api/pagos $c2 "{`"inscripcionId`":$id}"            # 403, inscripción ajena
 $r = Probar POST /api/pagos $c1 "{`"inscripcionId`":$id}"; $r   # 201, PENDIENTE y linkPago (init_point de Mercado Pago)
@@ -390,16 +562,16 @@ Probar POST /api/pagos $c1 '{"inscripcionId":1}'                # 409, la 1 ya e
 # 3. El pago queda APROBADO y la inscripción CONFIRMADA:
 $pago = ($r.Substring(4) | ConvertFrom-Json).id
 Probar GET "/api/pagos/$pago" $c1                               # estado APROBADO
-$ms = 'http://localhost:8082'; Probar GET "/api/inscripciones/$id" $c1   # estado CONFIRMADA
+Probar GET "/api/inscripciones/$id" $c1   # estado CONFIRMADA
 # Webhook de un pago que Mercado Pago no conoce, vía ngrok: 200, se ignora y queda en el log
 Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$env:NGROK_DOMAIN/api/pagos/webhook?type=payment&data.id=1"
 ```
 
 ## Verificación de ms-resultados
-Directo contra el servicio (`127.0.0.1:8084`, hasta la etapa 7), con `.env` cargado y las funciones `Get-Token` y `Probar`. Swagger: `http://localhost:8084/swagger-ui.html`. Usa la "Carrera de hoy" de los datos iniciales (carrera 1, ciclistas 1 a 3, largada 08:00). Es la comprobación C5 + C6 de `docs/08-pruebas.md`. Se puede hacer una sola vez: para repetirla, `docker compose down -v`.
+Por el gateway (`localhost:8080`), con `.env` cargado y las funciones `Get-Token` y `Probar`. Swagger: `http://localhost:8080/docs/resultados/swagger-ui.html`. Usa la "Carrera de hoy" de los datos iniciales (carrera 1, ciclistas 1 a 3, largada 08:00). Es la comprobación C5 + C6 de `docs/08-pruebas.md`. Se puede hacer una sola vez: para repetirla, `docker compose down -v`.
 
 ```powershell
-$ms = 'http://localhost:8084'
+$ms = 'http://localhost:8080'
 $org = Get-Token organizador1; $adm = Get-Token admin1; $c1 = Get-Token ciclista1
 $chip = (Invoke-RestMethod -Method Post -Uri $tokenUrl -Body @{ grant_type = 'client_credentials';
   client_id = 'chip-cronometraje'; client_secret = $env:CHIP_CLIENT_SECRET }).access_token

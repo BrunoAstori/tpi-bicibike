@@ -58,6 +58,7 @@ Todo se despliega con Docker Compose. Los microservicios no publican puertos fue
 | `/api/inscripciones/**`, `/api/ciclistas/**` | ms-inscripciones |
 | `/api/pagos/**` (incluye `/api/pagos/webhook`, público) | ms-pagos |
 | `/api/resultados/**`, `/api/lecturas/**` | ms-resultados |
+| `/docs/<carreras\|inscripciones\|pagos\|resultados>/swagger-ui.html` | Swagger de cada servicio (público; "Try it out" llama por las rutas `/api/**`) |
 
 ### Comunicaciones entre servicios
 | Origen → Destino | Para qué | Si el destino no responde |

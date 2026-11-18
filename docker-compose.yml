@@ -1,5 +1,5 @@
 # Infraestructura del sistema. Los valores salen de .env (ver .env.example).
-# El gateway se agrega en la etapa 7.
+# Desde afuera solo se publican: gateway 8080, Keycloak 8180 e inspector de ngrok 4040 (D08).
 
 # Configuración común de las bases; cada una agrega sus credenciales, puerto y volumen.
 x-postgres: &postgres
@@ -13,16 +13,14 @@ x-postgres: &postgres
     retries: 20
 
 services:
-  # Puertos publicados solo para inspeccionar las bases durante el desarrollo:
-  # en la etapa 7 dejan de publicarse (D08).
+  # Las bases y los microservicios no publican puertos (D08): solo se llega a ellos desde la red interna.
+  # Para inspeccionar una base: docker compose exec db-carreras psql -U carreras -d carreras
   db-carreras:
     <<: *postgres
     environment:
       POSTGRES_DB: ${DB_CARRERAS_NAME}
       POSTGRES_USER: ${DB_CARRERAS_USER}
       POSTGRES_PASSWORD: ${DB_CARRERAS_PASSWORD}
-    ports:
-      - "127.0.0.1:5433:5432"
     volumes:
       - db-carreras-data:/var/lib/postgresql
 
@@ -32,8 +30,6 @@ services:
       POSTGRES_DB: ${DB_INSCRIPCIONES_NAME}
       POSTGRES_USER: ${DB_INSCRIPCIONES_USER}
       POSTGRES_PASSWORD: ${DB_INSCRIPCIONES_PASSWORD}
-    ports:
-      - "127.0.0.1:5434:5432"
     volumes:
       - db-inscripciones-data:/var/lib/postgresql
 
@@ -43,8 +39,6 @@ services:
       POSTGRES_DB: ${DB_PAGOS_NAME}
       POSTGRES_USER: ${DB_PAGOS_USER}
       POSTGRES_PASSWORD: ${DB_PAGOS_PASSWORD}
-    ports:
-      - "127.0.0.1:5435:5432"
     volumes:
       - db-pagos-data:/var/lib/postgresql
 
@@ -54,8 +48,6 @@ services:
       POSTGRES_DB: ${DB_RESULTADOS_NAME}
       POSTGRES_USER: ${DB_RESULTADOS_USER}
       POSTGRES_PASSWORD: ${DB_RESULTADOS_PASSWORD}
-    ports:
-      - "127.0.0.1:5436:5432"
     volumes:
       - db-resultados-data:/var/lib/postgresql
 
@@ -120,9 +112,6 @@ services:
       DB_CARRERAS_PASSWORD: ${DB_CARRERAS_PASSWORD}
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
       OSRM_URL: ${OSRM_URL}
-    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
-    ports:
-      - "127.0.0.1:8081:8080"
     networks:
       - red-interna
     healthcheck:
@@ -150,9 +139,6 @@ services:
       INSCRIPCION_CIERRE_HORAS: ${INSCRIPCION_CIERRE_HORAS}
       PAGO_VENCIMIENTO_HORAS: ${PAGO_VENCIMIENTO_HORAS}
       REEMBOLSO_ANTICIPACION_HORAS: ${REEMBOLSO_ANTICIPACION_HORAS}
-    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
-    ports:
-      - "127.0.0.1:8082:8080"
     networks:
       - red-interna
     healthcheck:
@@ -179,9 +165,6 @@ services:
       MS_PAGOS_CLIENT_SECRET: ${MS_PAGOS_CLIENT_SECRET}
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN}
       NGROK_DOMAIN: ${NGROK_DOMAIN}
-    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
-    ports:
-      - "127.0.0.1:8083:8080"
     networks:
       - red-interna
     healthcheck:
@@ -209,9 +192,32 @@ services:
       PUNTO_CONTROL_RADIO_METROS: ${PUNTO_CONTROL_RADIO_METROS}
       VELOCIDAD_MINIMA_KMH: ${VELOCIDAD_MINIMA_KMH}
       VELOCIDAD_MAXIMA_KMH: ${VELOCIDAD_MAXIMA_KMH}
-    # Publicado solo para probarlo sin gateway: en la etapa 7 deja de publicarse (D08).
+    networks:
+      - red-interna
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # Punto de entrada único (D08): rutas a los 4 servicios y validación del JWT y del rol.
+  api-gateway:
+    build: ./api-gateway
+    depends_on:
+      ms-carreras:
+        condition: service_healthy
+      ms-inscripciones:
+        condition: service_healthy
+      ms-pagos:
+        condition: service_healthy
+      ms-resultados:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
     ports:
-      - "127.0.0.1:8084:8080"
+      - "8080:8080"
     networks:
       - red-interna
     healthcheck:
@@ -224,9 +230,9 @@ services:
   # URL pública fija (NGROK_DOMAIN) para el webhook de Mercado Pago (D07). Inspector en http://localhost:4040.
   ngrok:
     image: ngrok/ngrok
-    command: http --url=${NGROK_DOMAIN} ms-pagos:8080
+    command: http --url=${NGROK_DOMAIN} api-gateway:8080
     depends_on:
-      ms-pagos:
+      api-gateway:
         condition: service_healthy
     environment:
       NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN}

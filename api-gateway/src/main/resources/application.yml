@@ -1,0 +1,75 @@
+# Perfil local (por defecto): el gateway corre desde el IDE y los servicios en localhost.
+server:
+  port: 8080
+
+# Dirección de cada microservicio. En Docker se reemplazan por los nombres de servicio (application-docker.yml).
+servicios:
+  carreras: http://localhost:8081
+  inscripciones: http://localhost:8082
+  pagos: http://localhost:8083
+  resultados: http://localhost:8084
+
+spring:
+  application:
+    name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # issuer-uri: el "iss" que se exige en el token. jwk-set-uri: de dónde se bajan las claves públicas.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/carreras}
+          jwk-set-uri: http://localhost:8180/realms/carreras/protocol/openid-connect/certs
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # El gateway agrega X-Forwarded-Host, -Port, -Proto y -Prefix (lo que quitó StripPrefix) para que cada
+          # servicio arme sus URLs con la dirección del gateway: el Location de un 201 y los enlaces de Swagger.
+          # Por seguridad solo lo hace si el pedido llega desde una de estas direcciones (localhost y redes privadas,
+          # como la de Docker y el contenedor de ngrok).
+          trusted-proxies: '127\..*|10\..*|172\..*|192\.168\..*'
+          # Rutas de docs/03-arquitectura.md. Qué rol hace falta en cada una: config/SeguridadConfig.
+          routes:
+            - id: ms-carreras
+              uri: ${servicios.carreras}
+              predicates:
+                - Path=/api/carreras/**,/api/circuitos/**
+            - id: ms-inscripciones
+              uri: ${servicios.inscripciones}
+              predicates:
+                - Path=/api/inscripciones/**,/api/ciclistas/**
+            - id: ms-pagos
+              uri: ${servicios.pagos}
+              predicates:
+                - Path=/api/pagos/**
+            - id: ms-resultados
+              uri: ${servicios.resultados}
+              predicates:
+                - Path=/api/resultados/**,/api/lecturas/**
+            # Swagger de cada servicio: /docs/<servicio>/swagger-ui.html. StripPrefix quita "/docs/<servicio>" y el
+            # gateway avisa ese prefijo en X-Forwarded-Prefix (ver trusted-proxies), para que Swagger arme sus enlaces.
+            # Solo Swagger: las llamadas a la API ("Try it out") van por las rutas /api/** de arriba.
+            - id: docs-carreras
+              uri: ${servicios.carreras}
+              predicates:
+                - Path=/docs/carreras/swagger-ui.html,/docs/carreras/swagger-ui/**,/docs/carreras/v3/api-docs/**
+              filters:
+                - StripPrefix=2
+            - id: docs-inscripciones
+              uri: ${servicios.inscripciones}
+              predicates:
+                - Path=/docs/inscripciones/swagger-ui.html,/docs/inscripciones/swagger-ui/**,/docs/inscripciones/v3/api-docs/**
+              filters:
+                - StripPrefix=2
+            - id: docs-pagos
+              uri: ${servicios.pagos}
+              predicates:
+                - Path=/docs/pagos/swagger-ui.html,/docs/pagos/swagger-ui/**,/docs/pagos/v3/api-docs/**
+              filters:
+                - StripPrefix=2
+            - id: docs-resultados
+              uri: ${servicios.resultados}
+              predicates:
+                - Path=/docs/resultados/swagger-ui.html,/docs/resultados/swagger-ui/**,/docs/resultados/v3/api-docs/**
+              filters:
+                - StripPrefix=2
