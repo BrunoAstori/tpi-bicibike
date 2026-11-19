@@ -59,6 +59,8 @@ public class SeguridadConfig {
                         .hasRole(SERVICIO)
                         // Por rol
                         .pathMatchers(HttpMethod.POST, "/api/lecturas").hasRole(CHIP)
+                        .pathMatchers(HttpMethod.GET, "/api/lecturas").hasAnyRole(ORGANIZADOR, ADMIN)
+                        .pathMatchers(HttpMethod.GET, "/api/resultados/mios").hasRole(CICLISTA)
                         .pathMatchers("/api/carreras/**", "/api/circuitos/**").hasAnyRole(ORGANIZADOR, ADMIN)
                         .pathMatchers("/api/ciclistas/**", "/api/inscripciones/**")
                         .hasAnyRole(CICLISTA, ORGANIZADOR, ADMIN)

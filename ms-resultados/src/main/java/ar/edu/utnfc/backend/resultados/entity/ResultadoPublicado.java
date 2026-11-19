@@ -50,6 +50,10 @@ public class ResultadoPublicado {
         this.condicion = condicion;
     }
 
+    public Long getCarreraId() {
+        return carreraId;
+    }
+
     public Participante getParticipante() {
         return participante;
     }

@@ -4,6 +4,7 @@ import ar.edu.utnfc.backend.commons.excepciones.ConflictoException;
 import ar.edu.utnfc.backend.commons.excepciones.RecursoNoEncontradoException;
 import ar.edu.utnfc.backend.resultados.dto.ClasificacionCategoria;
 import ar.edu.utnfc.backend.resultados.dto.FilaClasificacion;
+import ar.edu.utnfc.backend.resultados.dto.ResultadoPropioResponse;
 import ar.edu.utnfc.backend.resultados.entity.Cronometraje;
 import ar.edu.utnfc.backend.resultados.entity.EstadoCronometraje;
 import ar.edu.utnfc.backend.resultados.entity.EstadoTiempo;
@@ -94,6 +95,13 @@ public class ClasificacionService {
         return publicados(carreraId).stream().filter(c -> c.categoriaId().equals(categoriaId)).findFirst()
                 .orElseThrow(() -> new RecursoNoEncontradoException("La categoría " + categoriaId
                         + " no tiene resultados en la carrera " + carreraId));
+    }
+
+    /** Resultados publicados del ciclista del token (RN20: solo los propios, por el sub). */
+    @Transactional(readOnly = true)
+    public List<ResultadoPropioResponse> mios(String keycloakId) {
+        return resultadoRepository.findByParticipanteKeycloakIdOrderByCarreraId(keycloakId).stream()
+                .map(ResultadoPropioResponse::desde).toList();
     }
 
     /**

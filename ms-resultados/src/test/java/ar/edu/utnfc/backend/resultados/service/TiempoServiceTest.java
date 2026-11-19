@@ -124,7 +124,7 @@ class TiempoServiceTest {
     }
 
     private static Participante participante(int dorsal, OffsetDateTime largada) {
-        return new Participante(1L, (long) dorsal, (long) dorsal, dorsal, "Ciclista " + dorsal, 103L, "Elite / Sub23",
+        return new Participante(1L, (long) dorsal, "kc-" + dorsal, (long) dorsal, dorsal, "Ciclista " + dorsal, 103L, "Elite / Sub23",
                 largada.toLocalDate(), largada);
     }
 }

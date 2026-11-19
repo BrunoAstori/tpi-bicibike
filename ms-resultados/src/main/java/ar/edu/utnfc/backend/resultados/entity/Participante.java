@@ -30,6 +30,9 @@ public class Participante {
     @Column(name = "ciclista_id", nullable = false)
     private Long ciclistaId;
 
+    /** sub del token del ciclista: RN20, para que vea solo sus resultados (/api/resultados/mios). */
+    private String keycloakId;
+
     @Column(nullable = false)
     private Long inscripcionId;
 
@@ -55,10 +58,11 @@ public class Participante {
     protected Participante() {
     }
 
-    public Participante(Long carreraId, Long ciclistaId, Long inscripcionId, int dorsal, String nombre,
+    public Participante(Long carreraId, Long ciclistaId, String keycloakId, Long inscripcionId, int dorsal, String nombre,
             Long categoriaId, String categoriaNombre, LocalDate fechaCarrera, OffsetDateTime largada) {
         this.carreraId = carreraId;
         this.ciclistaId = ciclistaId;
+        this.keycloakId = keycloakId;
         this.inscripcionId = inscripcionId;
         this.dorsal = dorsal;
         this.nombre = nombre;

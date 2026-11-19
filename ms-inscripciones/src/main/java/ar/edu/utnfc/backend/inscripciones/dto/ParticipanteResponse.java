@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 public record ParticipanteResponse(
         Long inscripcionId,
         Long ciclistaId,
+        String keycloakId,
         String nombre,
         Long carreraId,
         LocalDate fechaCarrera,
@@ -17,7 +18,7 @@ public record ParticipanteResponse(
         OffsetDateTime largada) {
 
     public static ParticipanteResponse desde(Inscripcion i) {
-        return new ParticipanteResponse(i.getId(), i.getCiclista().getId(),
+        return new ParticipanteResponse(i.getId(), i.getCiclista().getId(), i.getCiclista().getKeycloakId(),
                 i.getCiclista().getNombre() + " " + i.getCiclista().getApellido(), i.getCarreraId(),
                 i.getFechaCarrera(), i.getDorsal(), i.getCategoriaId(), i.getCategoriaNombre(), i.getLargada());
     }
