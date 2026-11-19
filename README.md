@@ -40,6 +40,7 @@ Diagrama de contenedores (C4, nivel 2): [`docs/diagramas/c2-contenedores.puml`](
 - **Git Bash**, en Windows: el script de compilación (`build.sh`) es de bash.
 - **Mercado Pago**: una cuenta de desarrollador con credenciales de prueba (un *access token* de prueba) y un usuario comprador de prueba para pagar.
 - **ngrok**: una cuenta gratuita con su *authtoken* y un dominio fijo (ngrok da uno gratis).
+- **Postman** o **Node.js** (para Newman), si se quiere correr la colección de pruebas.
 
 ## 4. Cómo levantarlo desde cero
 
@@ -121,9 +122,18 @@ El recorrido de la demo es:
 6. El chip envía las lecturas de tres ciclistas en la "Carrera de hoy": uno completa el recorrido, otro se saltea un checkpoint y el tercero abandona. `organizador1` cierra el cronometraje.
 7. `admin1` intenta publicar (no puede: hay un tiempo en revisión), revisa el tiempo dudoso, lo valida y publica. Cualquiera consulta los resultados sin token.
 
-Los comandos de PowerShell, de a uno y con el resultado esperado de cada paso, están en [`docs/07-infraestructura.md`](docs/07-infraestructura.md), sección **"Demo completa por el gateway"**. La colección de Postman se va a agregar en `docs/postman/`; mientras tanto, los escenarios esperados están en [`docs/08-pruebas.md`](docs/08-pruebas.md).
+Hay dos formas de recorrerlo:
 
-El cronometraje de la "Carrera de hoy" se puede hacer una sola vez. Para repetir la demo desde el principio, volver al estado inicial (ver la sección 9).
+- **Colección de Postman** (`docs/postman/`), con el mismo recorrido y un test en cada pedido:
+  - En Postman: *Import* → elegir los dos archivos de `docs/postman/` → seleccionar el environment **local (gateway)** → clic derecho en la colección → *Run collection*.
+  - Con Newman (necesita Node.js), desde la raíz del repositorio y con los datos iniciales recién cargados:
+    ```bash
+    npx newman run docs/postman/carreras-ciclismo.postman_collection.json -e docs/postman/local.postman_environment.json
+    ```
+    Tiene que terminar con 0 fallidas. El pago en el checkout de Mercado Pago se hace a mano: el enlace queda en la variable `linkPago`. Detalles en [`docs/08-pruebas.md`](docs/08-pruebas.md).
+- **Comandos de PowerShell**, de a uno y con el resultado esperado de cada paso: [`docs/07-infraestructura.md`](docs/07-infraestructura.md), sección **"Demo completa por el gateway"**.
+
+El cronometraje de la "Carrera de hoy" se puede hacer una sola vez (con la colección o con los comandos). Para repetir la demo desde el principio, volver al estado inicial (ver la sección 9).
 
 ## 8. Estructura del repositorio
 

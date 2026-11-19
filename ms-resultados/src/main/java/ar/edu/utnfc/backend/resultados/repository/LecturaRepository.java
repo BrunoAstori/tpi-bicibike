@@ -8,4 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface LecturaRepository extends JpaRepository<Lectura, Long> {
 
     List<Lectura> findByParticipanteOrderByMomento(Participante participante);
+
+    List<Lectura> findByParticipanteCarreraIdOrderByParticipanteDorsalAscMomentoAsc(Long carreraId);
+
+    List<Lectura> findByParticipanteCarreraIdAndParticipanteCiclistaIdOrderByMomento(Long carreraId, Long ciclistaId);
 }

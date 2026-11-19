@@ -1,32 +1,44 @@
 # Colección de pruebas y comprobaciones
 
 ## Colección
-- Postman v2.1 en `docs/postman/`: `carreras-ciclismo.postman_collection.json` y `local.postman_environment.json`.
-- Ejecución: Collection Runner de Postman o `newman run carreras-ciclismo.postman_collection.json -e local.postman_environment.json`.
-- Todas las solicitudes van contra el gateway.
+- Postman v2.1 en `docs/postman/`: `carreras-ciclismo.postman_collection.json` (colección) y `local.postman_environment.json` (environment "local (gateway)").
+- Todas las solicitudes van contra el gateway (`http://localhost:8080`). 52 pedidos, cada uno con un test del código HTTP esperado y, en los importantes, del contenido (estado, tipo de punto, posiciones, diferencias).
+- Está pensada para correr **entera y en orden, una vez, sobre los datos iniciales**: usa la "Carrera de hoy", que solo se puede cronometrar una vez. Para repetirla: `docker compose down -v` y `docker compose up -d --wait`.
+- Necesita Internet: crea un circuito con OSRM y un cobro en Mercado Pago (sandbox).
 
-### Carpetas (orden de ejecución)
+### Cómo correrla
+**Con Newman** (línea de comandos; necesita Node.js), desde la raíz del repositorio:
+```bash
+docker compose down -v
+docker compose up -d --wait
+npx newman run docs/postman/carreras-ciclismo.postman_collection.json -e docs/postman/local.postman_environment.json
+```
+Resultado esperado: 52 pedidos y 79 aserciones, 0 fallidas (unos 15 segundos).
+
+**Con Postman**: *Import* → elegir los dos archivos de `docs/postman/`. Arriba a la derecha, seleccionar el environment **local (gateway)**. Para correr todo: clic derecho en la colección → *Run collection* → *Run*. También se pueden mandar los pedidos de a uno, en orden.
+
+### El pago real (paso manual)
+La carpeta **03 Pago** pide el enlace (`linkPago` queda guardado en el environment) y consulta el estado, que da PENDIENTE. Para completar el pago: abrir `linkPago` en el navegador, pagar con el usuario comprador de prueba de Mercado Pago y volver a mandar **F06 · Consultar el estado del pago**: da APROBADO y la inscripción queda CONFIRMADA. El aviso de Mercado Pago llega por ngrok y se ve en `http://localhost:4040`.
+
+### Carpetas (orden de la demo)
 | Carpeta | Contenido |
 |---|---|
-| 00 Autenticación | Tokens de ciclista1, ciclista2, organizador1, admin1 y del chip |
-| 01 Preparación de la carrera | Circuito con OSRM, carrera, tandas, categorías (de la tabla D21 de `docs/00-decisiones.md`, incluida la que le corresponde a ciclista1), publicación, consulta pública |
-| 02 Inscripción y pago | Perfil, inscripción, enlace de pago, pago en sandbox (paso manual), inscripción CONFIRMADA |
-| 03 Cronometraje | Lecturas de varios ciclistas en la "Carrera de hoy" y cierre del cronometraje |
-| 04 Revisión y resultados | Tiempos en revisión, validación/corrección/descarte, preliminar, publicación, consulta pública |
-| 05 Cancelaciones | Con y sin reembolso |
-| 06 Reglas de negocio | Casos negativos |
-| 07 Seguridad | Casos negativos |
-| 08 Integraciones | OSRM, webhook, pago rechazado, servicio caído |
+| 00 Tokens | Tokens de ciclista1, ciclista2, organizador1, admin1 y del chip. Un script de test los guarda en el environment. Duran 5 minutos: si algo da 401, volver a correr esta carpeta |
+| 01 Carreras | Consulta pública; circuito con OSRM, carrera, categoría, tanda y publicación (organizador1) |
+| 02 Inscripción | Perfil, inscripción de ciclista1 (PENDIENTE_PAGO, Elite / Sub23, dorsal 1) y mis inscripciones |
+| 03 Pago | Enlace de pago de Mercado Pago, estado del pago y webhook de un pago inexistente (200, se ignora) |
+| 04 Cronometraje | Lecturas del chip en la "Carrera de hoy": A completa, B sin el checkpoint 2, C abandona; repetida (200), lejana (422); lecturas de A; cierre (A VALIDADO, B EN_REVISION, C DNF) |
+| 05 Revisión y resultados | Preliminar, tiempos en revisión, publicar con B en revisión (409), corrección de B, publicación, consulta pública y mis resultados |
+| 06 Seguridad y errores | 401 (sin token, token alterado), 403 (lectura de ciclista, inscripción ajena, endpoint interno con token de usuario, organizador publica, ciclista consulta lecturas), 409 (inscripción duplicada, publicar dos veces), 422 (lectura sin inscripción hoy, categoría superpuesta) |
 
-Nombre de cada solicitud: paso + regla, por ejemplo `P2 · Inscripción duplicada → 409 [RN03]`. Cada una tiene tests (`pm.test`) de código HTTP, campos y estados.
+Nombre de cada pedido: funcionalidad o caso + regla, por ejemplo `F11 · A llegada en el lugar de la salida [RN13]`.
 
 ### Variables
-- Entorno: `baseUrl` (http://localhost:8080), `keycloakUrl` (http://localhost:8180), `realm` (carreras), `clientId` (carreras-api), usuarios y contraseñas de prueba, secreto del chip, coordenadas del circuito, fecha de la carrera futura (hoy + 7 días, por script).
-- Generadas en la ejecución: tokens, `circuitoId`, `carreraId`, `categoriaId`, `inscripcionId`, `pagoId`, `tiempoId`, `linkPago`.
-- Script a nivel de colección que renueva el token vencido (duran 5 minutos).
+- Environment: `baseUrl` (http://localhost:8080), `keycloakUrl` (http://localhost:8180), `realm`, `clientId` (carreras-api), los usuarios, `password` y `chipSecret` (los valores de `.env.example`; si `.env` usa otros, cambiarlos acá).
+- Generadas al correr: los tokens (`tokenCiclista1`, `tokenOrganizador`, `tokenAdmin`, `tokenChip`...), `hoy` y `fechaCarrera` (script de la colección, en hora de Córdoba), `circuitoId`, `carreraId`, `categoriaId`, `inscripcionId`, `pagoId`, `linkPago`, `tiempoId`.
 
 ### Datos iniciales que usa
-Ver `docs/05-datos.md`: "Carrera de hoy" con confirmados, inscripción con vencimiento pasado, inscripción confirmada a menos de 72 h.
+Ver `docs/05-datos.md`: "Carrera de hoy" (carrera 1) con ciclista1, 2 y 3 confirmados; inscripción 2 de ciclista2 (para el 403 de inscripción ajena).
 
 ## Escenarios
 ### Positivos (proceso principal)

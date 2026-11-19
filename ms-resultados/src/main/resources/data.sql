@@ -17,18 +17,19 @@ INSERT INTO punto_control_copia (id, carrera_id, orden, tipo, latitud, longitud)
     (4, 1, 4, 'LLEGADA',    -31.428116, -64.187623)
 ON CONFLICT (id) DO NOTHING;
 
--- ciclista1, 2 y 3 (ids de ms-inscripciones), Elite / Sub23 (categoría 103), tanda de las 08:00.
-INSERT INTO participante (id, carrera_id, ciclista_id, inscripcion_id, dorsal, nombre, categoria_id, categoria_nombre,
+-- ciclista1, 2 y 3 (ids de ms-inscripciones; keycloak_id = sub del token, keycloak/realm-export.json), Elite / Sub23 (categoría 103), tanda de las 08:00.
+INSERT INTO participante (id, carrera_id, ciclista_id, keycloak_id, inscripcion_id, dorsal, nombre, categoria_id, categoria_nombre,
                           fecha_carrera, largada)
-SELECT p.id, 1, p.ciclista_id, p.inscripcion_id, p.dorsal, p.nombre, 103, 'Elite / Sub23', h.hoy,
+SELECT p.id, 1, p.ciclista_id, p.keycloak_id, p.inscripcion_id, p.dorsal, p.nombre, 103, 'Elite / Sub23', h.hoy,
        (h.hoy + TIME '08:00') AT TIME ZONE 'America/Argentina/Cordoba'
 FROM (VALUES
-        (1, 1, 1, 1, 'Ciclista Uno'),
-        (2, 2, 2, 2, 'Ciclista Dos'),
-        (3, 3, 3, 3, 'Ciclista Tres')
-     ) AS p(id, ciclista_id, inscripcion_id, dorsal, nombre),
+        (1, 1, '11111111-1111-1111-1111-111111111111', 1, 1, 'Ciclista Uno'),
+        (2, 2, '22222222-2222-2222-2222-222222222222', 2, 2, 'Ciclista Dos'),
+        (3, 3, '33333333-3333-3333-3333-333333333333', 3, 3, 'Ciclista Tres')
+     ) AS p(id, ciclista_id, keycloak_id, inscripcion_id, dorsal, nombre),
      (SELECT CAST(now() AT TIME ZONE 'America/Argentina/Cordoba' AS date) AS hoy) AS h
-ON CONFLICT (id) DO UPDATE SET fecha_carrera = EXCLUDED.fecha_carrera, largada = EXCLUDED.largada;
+ON CONFLICT (id) DO UPDATE SET fecha_carrera = EXCLUDED.fecha_carrera, largada = EXCLUDED.largada,
+                               keycloak_id = EXCLUDED.keycloak_id;
 
 SELECT setval(pg_get_serial_sequence('punto_control_copia', 'id'), (SELECT MAX(id) FROM punto_control_copia));
 SELECT setval(pg_get_serial_sequence('participante', 'id'), (SELECT MAX(id) FROM participante));

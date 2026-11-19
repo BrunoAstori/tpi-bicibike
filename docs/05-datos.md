@@ -41,7 +41,7 @@ Implementado (etapa 5): una sola tabla. La idempotencia del webhook sale del est
 | tiempo | salida, llegada, tiempo_total_seg, velocidad_kmh, estado (EN_CARRERA, VALIDADO, EN_REVISION, DNF, DNS, DESCARTADO), observaciones, revisión | FK participante_id, UK |
 | resultado_publicado | posición, tiempo, dif_anterior_seg, dif_primero_seg, condición, categoría | FK carrera_id, participante_id (UK) |
 
-Implementado (etapa 6): la tabla del cronometraje se llama `cronometraje`; `participante` guarda además `fecha_carrera` (para RN11 sin consultar a otro servicio) y `largada`; `resultado_publicado` guarda la fila tal como se publicó (condición CLASIFICADO o DNF) y la categoría sale del participante.
+Implementado (etapa 6): la tabla del cronometraje se llama `cronometraje`; `participante` guarda además `fecha_carrera` (para RN11 sin consultar a otro servicio), `largada` y `keycloak_id` (el `sub` del ciclista, para `GET /api/resultados/mios`; viene en el padrón); `resultado_publicado` guarda la fila tal como se publicó (condición CLASIFICADO o DNF) y la categoría sale del participante.
 
 Cardinalidades: cronometraje_carrera 1 – 1..N punto_control_copia; 1 – 0..N participante; 1 – 0..N resultado_publicado. participante 1 – 0..N lectura; 1 – 0..1 tiempo; 1 – 0..1 resultado_publicado.
 
@@ -91,6 +91,6 @@ Mismo criterio: ids fijos con `ON CONFLICT` y fecha y largada recalculadas en ca
 |---|---|
 | Cronometraje de la carrera 1 | ABIERTO, fecha hoy, 5,366 km, tiempo límite 900 min (se cierra solo a las 23:00) |
 | Puntos de control 1–4 | Copia del circuito 1: salida, dos checkpoints y llegada en el mismo lugar que la salida |
-| Participantes 1–3 | ciclista1, 2 y 3 (ids 1, 2, 3 de ms-inscripciones), dorsales 1–3, Elite / Sub23 (103), largada hoy 08:00 |
+| Participantes 1–3 | ciclista1, 2 y 3 (ids 1, 2, 3 de ms-inscripciones, con su `keycloak_id`), dorsales 1–3, Elite / Sub23 (103), largada hoy 08:00 |
 
 Las lecturas y los tiempos de una demo quedan guardados: para repetirla desde cero, `docker compose down -v`.
