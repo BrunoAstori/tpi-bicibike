@@ -67,7 +67,7 @@ class LecturaServiceTest {
 
     @BeforeEach
     void setUp() {
-        Participante participante = new Participante(1L, CICLISTA, 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY,
+        Participante participante = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY,
                 LARGADA);
         cronometraje = new Cronometraje(1L, HOY, 5.366, 900);
         when(participanteRepository.findByCiclistaIdAndFechaCarrera(CICLISTA, HOY)).thenReturn(List.of(participante));
@@ -102,8 +102,8 @@ class LecturaServiceTest {
 
     @Test
     void rn11ConfirmadoEnDosCarrerasDelMismoDiaDa409() {
-        Participante otra = new Participante(2L, CICLISTA, 9L, 5, "Ciclista Uno", 203L, "Elite / Sub23", HOY, LARGADA);
-        Participante esta = new Participante(1L, CICLISTA, 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY, LARGADA);
+        Participante otra = new Participante(2L, CICLISTA, "kc-1", 9L, 5, "Ciclista Uno", 203L, "Elite / Sub23", HOY, LARGADA);
+        Participante esta = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY, LARGADA);
         when(participanteRepository.findByCiclistaIdAndFechaCarrera(CICLISTA, HOY)).thenReturn(List.of(esta, otra));
 
         assertThatThrownBy(() -> leer(SALIDA, 8, 0)).isInstanceOf(ConflictoException.class);
@@ -200,6 +200,22 @@ class LecturaServiceTest {
 
         assertThat(tiempo.get().getEstado()).isEqualTo(EstadoTiempo.EN_REVISION);
         assertThat(tiempo.get().getObservaciones()).contains("Velocidad promedio");
+    }
+
+    // ---------- Consulta de lecturas ----------
+
+    @Test
+    void listaLasLecturasDeLaCarreraODeUnCiclista() {
+        leer(SALIDA, 8, 0);
+        leer(CP1, 8, 4);
+        when(lecturaRepository.findByParticipanteCarreraIdAndParticipanteCiclistaIdOrderByMomento(1L, CICLISTA))
+                .thenReturn(lecturas);
+        when(lecturaRepository.findByParticipanteCarreraIdOrderByParticipanteDorsalAscMomentoAsc(1L))
+                .thenReturn(lecturas);
+
+        assertThat(servicio.listar(1L, CICLISTA)).extracting(LecturaResponse::tipo)
+                .containsExactly(TipoPunto.SALIDA, TipoPunto.CHECKPOINT);
+        assertThat(servicio.listar(1L, null)).hasSize(2);
     }
 
     private LecturaResponse leer(double[] punto, int hora, int minuto) {

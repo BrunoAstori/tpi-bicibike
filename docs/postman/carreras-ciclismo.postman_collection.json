@@ -1,0 +1,1762 @@
+{
+  "info": {
+    "_postman_id": "e1ed9922-846f-5d8f-b3ad-168d8a25a25f",
+    "name": "Carreras de ciclismo (TPI 2026)",
+    "description": "Flujo de la demo por el gateway. Correr entera, en orden, después de `docker compose down -v` y `docker compose up -d --wait`, con el environment \"local (gateway)\". El pago en el checkout de Mercado Pago es manual. Ver docs/08-pruebas.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Fechas en hora de Córdoba (UTC-3): \"hoy\" para las lecturas y la fecha de la carrera nueva (hoy + 7 días).",
+          "const ahora = new Date(Date.now() - 3 * 3600 * 1000);",
+          "pm.environment.set(\"hoy\", ahora.toISOString().slice(0, 10));",
+          "pm.environment.set(\"fechaCarrera\", new Date(ahora.getTime() + 7 * 86400000).toISOString().slice(0, 10));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Tokens",
+      "description": "Pide los tokens y los guarda en el environment. Duran 5 minutos: si algo da 401, volver a correr esta carpeta.",
+      "item": [
+        {
+          "name": "Token ciclista1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set(\"tokenCiclista1\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{ciclista1}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token ciclista2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set(\"tokenCiclista2\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{ciclista2}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token organizador1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set(\"tokenOrganizador\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{organizador1}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token admin1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set(\"tokenAdmin\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{clientId}}"
+                },
+                {
+                  "key": "username",
+                  "value": "{{admin1}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Token chip (client credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.environment.set(\"tokenChip\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloakUrl}}/realms/{{realm}}/protocol/openid-connect/token",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "chip-cronometraje"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{chipSecret}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Carreras",
+      "description": "El organizador crea un circuito (OSRM real), una carrera dentro de 7 días, una categoría y una tanda, y la publica.",
+      "item": [
+        {
+          "name": "F04 · Carreras publicadas, sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Trae las carreras de los datos iniciales\", function () { pm.expect(pm.response.json().length).to.be.at.least(3); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/carreras"
+          }
+        },
+        {
+          "name": "F02 · Crear circuito con OSRM [RN10]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Distancia de OSRM\", function () { pm.expect(c.distanciaKm).to.be.above(0); });",
+                  "pm.test(\"Location por el gateway\", function () { pm.expect(pm.response.headers.get(\"Location\")).to.include(\"localhost:8080\"); });",
+                  "pm.environment.set(\"circuitoId\", c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/circuitos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Vuelta al Parque (Postman)\",\n  \"puntos\": [\n    {\n      \"latitud\": -31.428116,\n      \"longitud\": -64.187623\n    },\n    {\n      \"latitud\": -31.432679,\n      \"longitud\": -64.179404\n    },\n    {\n      \"latitud\": -31.424677,\n      \"longitud\": -64.176386\n    },\n    {\n      \"latitud\": -31.428116,\n      \"longitud\": -64.187623\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F03 · Crear carrera en borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"BORRADOR\", function () { pm.expect(pm.response.json().estado).to.eql(\"BORRADOR\"); });",
+                  "pm.environment.set(\"carreraId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"circuitoId\": {{circuitoId}},\n  \"nombre\": \"Carrera Postman\",\n  \"fecha\": \"{{fechaCarrera}}\",\n  \"precio\": 12000,\n  \"tiempoLimiteMin\": 180\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F03 · Agregar categoría Elite / Sub23",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set(\"categoriaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras/{{carreraId}}/categorias",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Elite / Sub23\",\n  \"genero\": \"M\",\n  \"edadMin\": 19,\n  \"edadMax\": 29,\n  \"dorsalDesde\": 1,\n  \"dorsalHasta\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F03 · Agregar tanda de las 09:00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras/{{carreraId}}/tandas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horaLargada\": \"09:00\",\n  \"categoriaIds\": [\n    {{categoriaId}}\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F03 · Publicar la carrera",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"PUBLICADA\", function () { pm.expect(pm.response.json().estado).to.eql(\"PUBLICADA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras/{{carreraId}}/publicacion"
+          }
+        },
+        {
+          "name": "F04 · Detalle de la carrera, sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/carreras/{{carreraId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Inscripción",
+      "description": "ciclista1 (perfil completo en los datos iniciales) se inscribe en la carrera recién publicada.",
+      "item": [
+        {
+          "name": "F01 · Perfil propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil completo\", function () { pm.expect(pm.response.json().perfilCompleto).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ciclistas/me"
+          }
+        },
+        {
+          "name": "F05 · Inscribirse [RN01–RN05]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "const i = pm.response.json();",
+                  "pm.test(\"PENDIENTE_PAGO, Elite / Sub23, dorsal 1\", function () {",
+                  "  pm.expect(i.estado).to.eql(\"PENDIENTE_PAGO\");",
+                  "  pm.expect(i.categoriaNombre).to.eql(\"Elite / Sub23\");",
+                  "  pm.expect(i.dorsal).to.eql(1);",
+                  "});",
+                  "pm.environment.set(\"inscripcionId\", i.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carreraId\": {{carreraId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F18 · Mis inscripciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Incluye la nueva\", function () { pm.expect(pm.response.json().map(i => i.id)).to.include(pm.environment.get(\"inscripcionId\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones/mias"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Pago",
+      "description": "Pide el enlace de Mercado Pago (sandbox real) y consulta el estado. El pago en el checkout se hace a mano: abrir {{linkPago}} y pagar con el usuario comprador de prueba; después, \"Consultar el estado\" da APROBADO.",
+      "item": [
+        {
+          "name": "F06 · Pedir el enlace de pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "const p = pm.response.json();",
+                  "pm.test(\"PENDIENTE con enlace de Mercado Pago\", function () {",
+                  "  pm.expect(p.estado).to.eql(\"PENDIENTE\");",
+                  "  pm.expect(p.linkPago).to.match(/^https:\\/\\//);",
+                  "});",
+                  "pm.environment.set(\"pagoId\", p.id);",
+                  "pm.environment.set(\"linkPago\", p.linkPago);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inscripcionId\": {{inscripcionId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F06 · Consultar el estado del pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"PENDIENTE (o APROBADO si ya se pagó a mano)\", function () { pm.expect([\"PENDIENTE\", \"APROBADO\"]).to.include(pm.response.json().estado); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/{{pagoId}}"
+          }
+        },
+        {
+          "name": "F07 · Webhook de un pago que Mercado Pago no conoce [RN07]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/pagos/webhook?type=payment&data.id=1",
+            "description": "Público. Responde 200 siempre; el pago se consulta a Mercado Pago y, como no existe, se ignora (queda en el log de ms-pagos)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Cronometraje",
+      "description": "\"Carrera de hoy\" (carrera 1) con el token del chip: A (ciclista1) completa, B (ciclista2) se saltea el checkpoint 2, C (ciclista3) abandona. Después el organizador cierra el cronometraje.",
+      "item": [
+        {
+          "name": "F11 · A salida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto SALIDA\", function () { pm.expect(pm.response.json().tipo).to.eql(\"SALIDA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:10-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · A salida repetida, se ignora [RN14]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Repetida\", function () { pm.expect(pm.response.json().repetida).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:40-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · A checkpoint 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto CHECKPOINT\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CHECKPOINT\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.432679,\n  \"longitud\": -64.179404,\n  \"hora\": \"{{hoy}}T08:04:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · A checkpoint 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto CHECKPOINT\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CHECKPOINT\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.424677,\n  \"longitud\": -64.176386,\n  \"hora\": \"{{hoy}}T08:08:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · A llegada en el lugar de la salida [RN13]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto LLEGADA\", function () { pm.expect(pm.response.json().tipo).to.eql(\"LLEGADA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:12:30-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · B salida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto SALIDA\", function () { pm.expect(pm.response.json().tipo).to.eql(\"SALIDA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 2,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:05-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · B checkpoint 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto CHECKPOINT\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CHECKPOINT\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 2,\n  \"latitud\": -31.432679,\n  \"longitud\": -64.179404,\n  \"hora\": \"{{hoy}}T08:04:30-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · B llegada sin el checkpoint 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto LLEGADA\", function () { pm.expect(pm.response.json().tipo).to.eql(\"LLEGADA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 2,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:13:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · C salida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto SALIDA\", function () { pm.expect(pm.response.json().tipo).to.eql(\"SALIDA\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 3,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:20-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · C checkpoint 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Punto CHECKPOINT\", function () { pm.expect(pm.response.json().tipo).to.eql(\"CHECKPOINT\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 3,\n  \"latitud\": -31.432679,\n  \"longitud\": -64.179404,\n  \"hora\": \"{{hoy}}T08:05:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · Lectura lejos del circuito → 422 [RN12]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 3,\n  \"latitud\": -31.4,\n  \"longitud\": -64.15,\n  \"hora\": \"{{hoy}}T08:20:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F11 · Lecturas de A (organizador)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"4 lecturas: la repetida no se guardó\", function () { pm.expect(pm.response.json().length).to.eql(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas?carreraId=1&ciclistaId=1"
+          }
+        },
+        {
+          "name": "F13 · Cerrar el cronometraje [RN17]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "const estados = {}; pm.response.json().forEach(t => estados[t.dorsal] = t.estado);",
+                  "pm.test(\"A VALIDADO, B EN_REVISION, C DNF\", function () {",
+                  "  pm.expect(estados[1]).to.eql(\"VALIDADO\");",
+                  "  pm.expect(estados[2]).to.eql(\"EN_REVISION\");",
+                  "  pm.expect(estados[3]).to.eql(\"DNF\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/cierre"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Revisión y resultados",
+      "description": "Preliminar, corrección del tiempo dudoso de B por el administrador, publicación y consulta pública.",
+      "item": [
+        {
+          "name": "F14 · Clasificación preliminar [RN18]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "const filas = pm.response.json()[0].filas;",
+                  "pm.test(\"A primero; B en revisión, sin posición\", function () {",
+                  "  pm.expect(filas[0].dorsal).to.eql(1); pm.expect(filas[0].posicion).to.eql(1);",
+                  "  pm.expect(filas[1].condicion).to.eql(\"EN_REVISION\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/preliminar"
+          }
+        },
+        {
+          "name": "F15 · Tiempos en revisión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Solo B, por el checkpoint que falta\", function () {",
+                  "  pm.expect(t.length).to.eql(1); pm.expect(t[0].dorsal).to.eql(2);",
+                  "  pm.expect(t[0].observaciones).to.include(\"checkpoint\");",
+                  "});",
+                  "pm.environment.set(\"tiempoId\", t[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/tiempos?estado=EN_REVISION"
+          }
+        },
+        {
+          "name": "F16 · Publicar con tiempos en revisión → 409 [RN19]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/publicacion"
+          }
+        },
+        {
+          "name": "F15 · Corregir la llegada de B",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"VALIDADO con 0:13:55\", function () {",
+                  "  pm.expect(pm.response.json().estado).to.eql(\"VALIDADO\");",
+                  "  pm.expect(pm.response.json().tiempoTotal).to.eql(\"0:13:55\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/tiempos/{{tiempoId}}/correccion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"llegada\": \"{{hoy}}T08:14:00-03:00\",\n  \"motivo\": \"Falla de la antena del checkpoint 2, verificado con video\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "F16 · Publicar resultados",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/publicacion"
+          }
+        },
+        {
+          "name": "F17 · Resultados publicados, sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "const filas = pm.response.json()[0].filas;",
+                  "pm.test(\"A 1.º, B 2.º a 95 s, C DNF al final\", function () {",
+                  "  pm.expect(filas.map(f => f.dorsal)).to.eql([1, 2, 3]);",
+                  "  pm.expect(filas[1].posicion).to.eql(2); pm.expect(filas[1].difPrimeroSeg).to.eql(95);",
+                  "  pm.expect(filas[2].condicion).to.eql(\"DNF\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resultados/carreras/1"
+          }
+        },
+        {
+          "name": "F17 · Resultados de la categoría Elite / Sub23, sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/categorias/103"
+          }
+        },
+        {
+          "name": "Mis resultados (ciclista1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Primero en la carrera 1\", function () {",
+                  "  const r = pm.response.json().find(x => x.carreraId === 1);",
+                  "  pm.expect(r.posicion).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/mios"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Seguridad y errores",
+      "description": "Casos negativos: 401, 403, 409 y 422.",
+      "item": [
+        {
+          "name": "Inscribirse sin token → 401 [RN20]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carreraId\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Token alterado → 401 [RN20]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inscripciones/mias",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}x"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Lectura con token de ciclista → 403 [RN20]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 1,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inscripción de otro ciclista → 403 [RN20]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones/2"
+          }
+        },
+        {
+          "name": "Endpoint interno con token de usuario → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones/1/confirmacion"
+          }
+        },
+        {
+          "name": "Organizador publica resultados → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/publicacion"
+          }
+        },
+        {
+          "name": "Ciclista consulta lecturas → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas?carreraId=1"
+          }
+        },
+        {
+          "name": "Inscripción duplicada → 409 [RN03]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCiclista1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/inscripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"carreraId\": {{carreraId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Publicar resultados otra vez → 409 [RN19]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/resultados/carreras/1/publicacion"
+          }
+        },
+        {
+          "name": "Lectura de un ciclista sin inscripción hoy → 422 [RN11]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenChip}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/lecturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idCiclista\": 99,\n  \"latitud\": -31.428116,\n  \"longitud\": -64.187623,\n  \"hora\": \"{{hoy}}T08:00:00-03:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preparar: carrera en borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set(\"carreraBorradorId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"circuitoId\": {{circuitoId}},\n  \"nombre\": \"Borrador Postman\",\n  \"fecha\": \"{{fechaCarrera}}\",\n  \"precio\": 1000,\n  \"tiempoLimiteMin\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preparar: categoría Elite / Sub23 en el borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras/{{carreraBorradorId}}/categorias",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Elite / Sub23\",\n  \"genero\": \"M\",\n  \"edadMin\": 19,\n  \"edadMax\": 29,\n  \"dorsalDesde\": 1,\n  \"dorsalHasta\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Categoría superpuesta en edad y género → 422 [D22]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenOrganizador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/carreras/{{carreraBorradorId}}/categorias",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sub30\",\n  \"genero\": \"M\",\n  \"edadMin\": 25,\n  \"edadMax\": 32,\n  \"dorsalDesde\": 700,\n  \"dorsalHasta\": 749\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Usa una carrera en borrador creada en el pedido anterior."
+          }
+        }
+      ]
+    }
+  ]
+}

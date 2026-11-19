@@ -45,10 +45,10 @@ Rutas abreviadas (ms-pagos: `ms-pagos/src/main/java/ar/edu/utnfc/backend/pagos/.
 | POST/GET `/api/inscripciones`, GET `/api/inscripciones/mias`, GET `/api/inscripciones/{id}`, PATCH `.../{id}/cancelacion`, PATCH `.../{id}/confirmacion` (interno, rol SERVICIO) | ms-inscripciones `controller/InscripcionController` | `service/InscripcionService` |
 | POST `/api/pagos` (Ciclista), GET `/api/pagos/{id}` (Ciclista propio, Admin), POST `/api/pagos/webhook` (público) | ms-pagos `controller/PagoController` | `service/PagoService` |
 | GET `/api/inscripciones/padron`, GET `/api/inscripciones/confirmada` (internos, rol SERVICIO, para ms-resultados) | ms-inscripciones `controller/InscripcionController` (DTO `dto/ParticipanteResponse`) | `service/InscripcionService.padron` / `confirmadas` |
-| POST `/api/lecturas` (Chip) | ms-resultados `controller/LecturaController` | `service/LecturaService` |
+| POST `/api/lecturas` (Chip), GET `/api/lecturas?carreraId=&ciclistaId=` (Organizador, Admin) | ms-resultados `controller/LecturaController` | `service/LecturaService.registrar` / `listar` |
 | GET `/api/resultados/carreras/{id}/tiempos`, GET `/api/resultados/tiempos/{id}`, PATCH `.../carreras/{id}/cierre`, PATCH `.../tiempos/{id}/validacion`, `/correccion`, `/descarte` | ms-resultados `controller/TiempoController` | `service/TiempoService` |
-| GET `/api/resultados/carreras/{id}/preliminar`, PATCH `.../publicacion`, GET `/api/resultados/carreras/{id}` y `.../categorias/{idCategoria}` (públicos) | ms-resultados `controller/ClasificacionController` | `service/ClasificacionService` |
-| No implementados: GET `/api/lecturas`, GET `/api/resultados/mios`, GET `/api/pagos?...` | — (ver `docs/04-endpoints.md`) | — |
+| GET `/api/resultados/carreras/{id}/preliminar`, PATCH `.../publicacion`, GET `/api/resultados/carreras/{id}` y `.../categorias/{idCategoria}` (públicos), GET `/api/resultados/mios` (Ciclista, por el sub del token: `ResultadoPublicadoRepository.findByParticipanteKeycloakId...`) | ms-resultados `controller/ClasificacionController` | `service/ClasificacionService` (`mios`) |
+| No implementados: F10, F19, F20 (prioridad Baja) y GET `/api/pagos?...` | — (marcados en `docs/04-endpoints.md`) | — |
 
 ## Integraciones y transversales
 | Tema | Dónde |
@@ -76,3 +76,4 @@ Rutas abreviadas (ms-pagos: `ms-pagos/src/main/java/ar/edu/utnfc/backend/pagos/.
 | Comandos para verificar ms-carreras | `docs/07-infraestructura.md`, sección "Verificación de ms-carreras" |
 | Comandos para verificar ms-inscripciones | `docs/07-infraestructura.md`, sección "Verificación de ms-inscripciones" (bash y PowerShell) |
 | Demo completa por el gateway (PowerShell, de a un comando) | `docs/07-infraestructura.md`, sección "Demo completa por el gateway" |
+| Colección de Postman y Newman | `docs/postman/carreras-ciclismo.postman_collection.json` y `local.postman_environment.json`; cómo correrla: `docs/08-pruebas.md`, sección "Colección" |
