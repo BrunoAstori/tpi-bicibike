@@ -11,9 +11,11 @@ import static org.mockito.Mockito.when;
 import ar.edu.utnfc.backend.commons.excepciones.ConflictoException;
 import ar.edu.utnfc.backend.resultados.dto.ClasificacionCategoria;
 import ar.edu.utnfc.backend.resultados.dto.FilaClasificacion;
+import ar.edu.utnfc.backend.resultados.dto.ResultadoPropioResponse;
 import ar.edu.utnfc.backend.resultados.entity.Cronometraje;
 import ar.edu.utnfc.backend.resultados.entity.EstadoTiempo;
 import ar.edu.utnfc.backend.resultados.entity.Participante;
+import ar.edu.utnfc.backend.resultados.entity.ResultadoPublicado;
 import ar.edu.utnfc.backend.resultados.entity.Tiempo;
 import ar.edu.utnfc.backend.resultados.repository.CronometrajeRepository;
 import ar.edu.utnfc.backend.resultados.repository.ResultadoPublicadoRepository;
@@ -85,6 +87,23 @@ class ClasificacionServiceTest {
                 mock(ResultadoPublicadoRepository.class)).publicar(1L)).isInstanceOf(ConflictoException.class);
     }
 
+    @Test
+    void misResultadosSonSoloLosDelSubDelToken() {
+        ResultadoPublicadoRepository resultados = mock(ResultadoPublicadoRepository.class);
+        when(resultados.findByParticipanteKeycloakIdOrderByCarreraId("kc-2")).thenReturn(List.of(
+                new ResultadoPublicado(1L, participante(2, 103L), 2, 775L, 35L, 35L, "CLASIFICADO")));
+        ClasificacionService servicio = new ClasificacionService(mock(CronometrajeRepository.class),
+                mock(TiempoRepository.class), resultados);
+
+        List<ResultadoPropioResponse> mios = servicio.mios("kc-2");
+
+        assertThat(mios).hasSize(1);
+        assertThat(mios.getFirst().carreraId()).isEqualTo(1L);
+        assertThat(mios.getFirst().posicion()).isEqualTo(2);
+        assertThat(mios.getFirst().tiempoTotal()).isEqualTo("0:12:55");
+        assertThat(servicio.mios("kc-otro")).isEmpty();
+    }
+
     private static Tiempo validado(int dorsal, Long categoriaId, long segundos) {
         Tiempo tiempo = new Tiempo(participante(dorsal, categoriaId), EstadoTiempo.EN_CARRERA);
         tiempo.registrarLlegada(LARGADA, LARGADA.plusSeconds(segundos), 5.366, List.of(), 0, 1000);
@@ -96,7 +115,7 @@ class ClasificacionServiceTest {
     }
 
     private static Participante participante(int dorsal, Long categoriaId) {
-        return new Participante(1L, (long) dorsal, (long) dorsal, dorsal, "Ciclista " + dorsal, categoriaId,
+        return new Participante(1L, (long) dorsal, "kc-" + dorsal, (long) dorsal, dorsal, "Ciclista " + dorsal, categoriaId,
                 "Categoría " + categoriaId, LARGADA.toLocalDate(), LARGADA);
     }
 }

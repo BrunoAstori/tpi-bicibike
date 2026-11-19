@@ -2,6 +2,7 @@ package ar.edu.utnfc.backend.resultados.config;
 
 import static ar.edu.utnfc.backend.commons.seguridad.Roles.ADMIN;
 import static ar.edu.utnfc.backend.commons.seguridad.Roles.CHIP;
+import static ar.edu.utnfc.backend.commons.seguridad.Roles.CICLISTA;
 import static ar.edu.utnfc.backend.commons.seguridad.Roles.ORGANIZADOR;
 
 import ar.edu.utnfc.backend.commons.seguridad.SeguridadErrorHandler;
@@ -27,6 +28,9 @@ public class SeguridadConfig {
                         .permitAll()
                         // F11: las lecturas solo las manda el chip
                         .requestMatchers(HttpMethod.POST, "/api/lecturas").hasRole(CHIP)
+                        .requestMatchers(HttpMethod.GET, "/api/lecturas").hasAnyRole(ORGANIZADOR, ADMIN)
+                        // Resultados propios: el ciclista sale del token
+                        .requestMatchers(HttpMethod.GET, "/api/resultados/mios").hasRole(CICLISTA)
                         // F13: cierre del cronometraje
                         .requestMatchers(HttpMethod.PATCH, "/api/resultados/carreras/*/cierre").hasRole(ORGANIZADOR)
                         // F15 y F16: revisión de tiempos y publicación, solo el administrador

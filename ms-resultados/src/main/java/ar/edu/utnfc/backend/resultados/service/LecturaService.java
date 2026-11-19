@@ -112,6 +112,16 @@ public class LecturaService {
         return LecturaResponse.desde(lectura, false);
     }
 
+    /** Lecturas registradas de una carrera (por dorsal y hora) o, si viene ciclistaId, solo las de ese ciclista. */
+    @Transactional(readOnly = true)
+    public List<LecturaResponse> listar(Long carreraId, Long ciclistaId) {
+        List<Lectura> lecturas = ciclistaId == null
+                ? lecturaRepository.findByParticipanteCarreraIdOrderByParticipanteDorsalAscMomentoAsc(carreraId)
+                : lecturaRepository.findByParticipanteCarreraIdAndParticipanteCiclistaIdOrderByMomento(carreraId,
+                        ciclistaId);
+        return lecturas.stream().map(l -> LecturaResponse.desde(l, false)).toList();
+    }
+
     /** RN15 y RN16: tiempo total y plausibilidad. Sin lectura de llegada el ciclista sigue EN_CARRERA. */
     private void calcularTiempo(Tiempo tiempo, Participante participante, Cronometraje cronometraje,
             List<PuntoControlCopia> puntos, List<Lectura> lecturas) {
@@ -180,7 +190,7 @@ public class LecturaService {
         }
         for (InscripcionesClient.Inscripto i : inscripcionesClient.padron(carreraId)) {
             if (!participanteRepository.existsByCarreraIdAndCiclistaId(carreraId, i.ciclistaId())) {
-                participanteRepository.save(new Participante(carreraId, i.ciclistaId(), i.inscripcionId(),
+                participanteRepository.save(new Participante(carreraId, i.ciclistaId(), i.keycloakId(), i.inscripcionId(),
                         i.dorsal(), i.nombre(), i.categoriaId(), i.categoriaNombre(), i.fechaCarrera(), i.largada()));
             }
         }

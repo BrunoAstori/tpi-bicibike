@@ -44,7 +44,7 @@ public class InscripcionesClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Inscripto(Long inscripcionId, Long ciclistaId, String nombre, Long carreraId, LocalDate fechaCarrera,
+    public record Inscripto(Long inscripcionId, Long ciclistaId, String keycloakId, String nombre, Long carreraId, LocalDate fechaCarrera,
             int dorsal, Long categoriaId, String categoriaNombre, OffsetDateTime largada) {
     }
 }
