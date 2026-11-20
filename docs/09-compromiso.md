@@ -46,4 +46,4 @@ Frontend o app; hardware real de chips; circuitos fuera de calle; seguimiento en
 | OSRM público sin garantía | Error claro (502); circuitos de la demo creados de antemano |
 | Conexión de la facultad | Imágenes descargadas; comandos y evidencia de respaldo |
 | Parámetros de negocio a confirmar | Configurables sin cambiar código |
-| Simulación del chip el día de la carrera | Datos iniciales con "Carrera de hoy" |
+| Simulación del chip el día de la carrera | Datos iniciales con "Carrera UTN FRC" |

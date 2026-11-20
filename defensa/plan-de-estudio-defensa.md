@@ -48,7 +48,7 @@ RN01 publicada y ≥24 h · RN02 perfil completo · RN03 sin duplicado activo (4
 - **"¿Por qué validan el JWT dos veces?"** Defensa en profundidad; servicios accesibles solo por red interna igual exigen token.
 - **"¿Qué NO hicieron y por qué?"** Frontend, chips reales, campo, tiempo real, notificaciones. F10/F19/F20 son opcionales (D16): decirlo con honestidad.
 - **"¿Por qué ngrok?"** MP necesita URL pública para el webhook y corre en local.
-- **"¿Qué dificultades tuvieron?"** Contarlo como historia: cronometraje automático pedido por la cátedra, Boot 4 vs apuntes, regla 24 h vs probar en vivo (seed "Carrera de hoy"), 401/403 con cuerpo vacío detectado en commons (D20).
+- **"¿Qué dificultades tuvieron?"** Contarlo como historia: cronometraje automático pedido por la cátedra, Boot 4 vs apuntes, regla 24 h vs probar en vivo (seed "Carrera UTN FRC"), 401/403 con cuerpo vacío detectado en commons (D20).
 
 ## 5. Estado real del proyecto (ojo: lo que esté sin hacer, no lo prometas)
 Según `mapa-del-codigo.md`: commons, docker-compose base, Keycloak y ms-carreras están hechos y mapeados. **Faltan por implementar/mapear**: ms-inscripciones, ms-pagos, ms-resultados, api-gateway, Postman y README final. Para la defensa necesitás esas partes funcionando (son NEG-01, INT-01 y gran parte de NEG-02). Priorizá el proceso central antes que estudiar detalles finos.
@@ -62,7 +62,7 @@ Keycloak: realm/cliente/rol/usuario · password vs client credentials · públic
 2. Día 2: bloques 4–5, para cada RN abrir el código y decir "controller → service → regla → test" en <30 s.
 3. Día 3: bloque 6, levantar todo desde cero (`down -v`, `./build.sh`, `up -d`), correr Postman C1–C7 cronometrado.
 4. Día 4: ensayo completo de 30 min con los tres, rotando quién explica qué; que cada uno conteste sobre la parte de otro.
-5. Víspera: imágenes con `docker save`, `.env` probado, pago de respaldo (captura), diagramas abiertos, "Carrera de hoy" con fecha de hoy.
+5. Víspera: imágenes con `docker save`, `.env` probado, pago de respaldo (captura), diagramas abiertos, "Carrera UTN FRC" con fecha de hoy.
 
 ## 8. Tips para causar buena impresión
 - Empezá por el problema y el flujo central, no por tecnologías.

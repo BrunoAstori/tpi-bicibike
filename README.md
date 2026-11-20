@@ -94,7 +94,7 @@ Vienen cargados en Keycloak. La contraseña de todos está en `.env.example` (va
 
 | Usuario | Rol | Para qué sirve |
 |---|---|---|
-| `ciclista1`, `ciclista2`, `ciclista3` | Ciclista | Inscribirse, pagar, ver y cancelar sus inscripciones. Ya tienen el perfil completo y están confirmados en la "Carrera de hoy". |
+| `ciclista1`, `ciclista2`, `ciclista3` | Ciclista | Inscribirse, pagar, ver y cancelar sus inscripciones. Ya tienen el perfil completo y están confirmados en la "Carrera UTN FRC". |
 | `organizador1` | Organizador | Crear circuitos, carreras, categorías y tandas; publicar carreras; cerrar el cronometraje. |
 | `admin1` | Administrador | Revisar los tiempos dudosos y publicar los resultados. |
 | `chip-cronometraje` (cliente, no usuario) | Chip | Enviar las lecturas del chip. Se pide el token con su secreto (`CHIP_CLIENT_SECRET` en `.env.example`). |
@@ -110,7 +110,7 @@ $tokenUrl = 'http://localhost:8180/realms/carreras/protocol/openid-connect/token
 
 ## 7. Cómo probarlo
 
-Los datos iniciales incluyen una **"Carrera de hoy"** (con fecha de hoy, largada a las 08:00) con los tres ciclistas ya confirmados, para poder probar el cronometraje en el momento.
+Los datos iniciales incluyen una **"Carrera UTN FRC"** (con fecha de hoy, largada a las 08:00) con los tres ciclistas ya confirmados, para poder probar el cronometraje en el momento.
 
 El recorrido de la demo es:
 
@@ -119,7 +119,7 @@ El recorrido de la demo es:
 3. `ciclista1` se inscribe: queda pendiente de pago, con categoría y dorsal.
 4. `ciclista1` pide el cobro, abre el enlace de Mercado Pago y paga con el usuario comprador de prueba. Mercado Pago avisa por ngrok y la inscripción queda confirmada.
 5. Se prueban los rechazos de seguridad: sin token (401), con un rol que no corresponde o datos de otro ciclista (403).
-6. El chip envía las lecturas de tres ciclistas en la "Carrera de hoy": uno completa el recorrido, otro se saltea un checkpoint y el tercero abandona. `organizador1` cierra el cronometraje.
+6. El chip envía las lecturas de tres ciclistas en la "Carrera UTN FRC": uno completa el recorrido, otro se saltea un checkpoint y el tercero abandona. `organizador1` cierra el cronometraje.
 7. `admin1` intenta publicar (no puede: hay un tiempo en revisión), revisa el tiempo dudoso, lo valida y publica. Cualquiera consulta los resultados sin token.
 
 Hay dos formas de recorrerlo:
@@ -133,7 +133,7 @@ Hay dos formas de recorrerlo:
     Tiene que terminar con 0 fallidas. El pago en el checkout de Mercado Pago se hace a mano: el enlace queda en la variable `linkPago`. Detalles en [`docs/08-pruebas.md`](docs/08-pruebas.md).
 - **Comandos de PowerShell**, de a uno y con el resultado esperado de cada paso: [`docs/07-infraestructura.md`](docs/07-infraestructura.md), sección **"Demo completa por el gateway"**.
 
-El cronometraje de la "Carrera de hoy" se puede hacer una sola vez (con la colección o con los comandos). Para repetir la demo desde el principio, volver al estado inicial (ver la sección 9).
+El cronometraje de la "Carrera UTN FRC" se puede hacer una sola vez (con la colección o con los comandos). Para repetir la demo desde el principio, volver al estado inicial (ver la sección 9).
 
 ## 8. Estructura del repositorio
 
