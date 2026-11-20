@@ -12,13 +12,13 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_inscripcion_activa_dorsal ON inscripcion (c
 -- keycloak_id = id fijo del usuario en keycloak/realm-export.json (es el "sub" del token).
 -- Los tres son varones de 19 a 29 años al 31/12: categoría Elite / Sub23 (docs/05, comprobaciones C5 y C6).
 INSERT INTO ciclista (id, keycloak_id, documento, nombre, apellido, fecha_nacimiento, genero, email) VALUES
-    (1, '11111111-1111-1111-1111-111111111111', '40111111', 'Ciclista', 'Uno',  '2000-03-15', 'M', 'ciclista1@carreras.test'),
-    (2, '22222222-2222-2222-2222-222222222222', '40222222', 'Ciclista', 'Dos',  '1999-07-02', 'M', 'ciclista2@carreras.test'),
-    (3, '33333333-3333-3333-3333-333333333333', '40333333', 'Ciclista', 'Tres', '2001-11-20', 'M', 'ciclista3@carreras.test')
+    (1, '11111111-1111-1111-1111-111111111111', '40111111', 'Tano',   'Martinoli', '2000-03-15', 'M', 'ciclista1@carreras.test'),
+    (2, '22222222-2222-2222-2222-222222222222', '40222222', 'Franco', 'Pesci',     '1999-07-02', 'M', 'ciclista2@carreras.test'),
+    (3, '33333333-3333-3333-3333-333333333333', '40333333', 'Diego',  'Serrano',   '2001-11-20', 'M', 'ciclista3@carreras.test')
 ON CONFLICT (id) DO NOTHING;
 
 -- Carreras e ids de categoría de ms-carreras/data.sql (Elite / Sub23 = 103 en la carrera 1 y 203 en la 2).
--- 1-3: CONFIRMADAS en la "Carrera de hoy" (D18), para el cronometraje en vivo.
+-- 1-3: CONFIRMADAS en la "Carrera UTN FRC", la carrera de hoy (D18), para el cronometraje en vivo.
 -- 4:   PENDIENTE_PAGO con el plazo vencido: la tarea programada la pasa a VENCIDA al arrancar (RN06).
 -- 5:   CONFIRMADA en la carrera en dos días: al cancelarla no hay reembolso (faltan menos de 72 h, RN09).
 -- La largada se arma con la fecha y la hora de la tanda en hora de Córdoba (PostgreSQL corre en UTC).

@@ -2,10 +2,10 @@
 -- Se ejecuta en cada arranque, después de que Hibernate crea las tablas. Es idempotente:
 -- ids fijos con ON CONFLICT. Las fechas de las carreras se recalculan siempre respecto de hoy.
 
--- Circuito cerrado en el Parque Sarmiento (Córdoba): salida y llegada en el mismo punto (RN13).
+-- Circuito cerrado "Ciudad Universitaria" (los puntos están en el Parque Sarmiento, al lado de CU, Córdoba): salida y llegada en el mismo punto (RN13).
 -- Distancia y trazado obtenidos de OSRM con estos mismos puntos (el seed no puede llamar a OSRM).
 INSERT INTO circuito (id, nombre, distancia_km, trazado, fecha_trazado)
-VALUES (1, 'Parque Sarmiento', 5.366, 'vhy~DrswfKiA]pAgGZwAHKHKBCFEHIL?L?LCHCHCHGBCBCJKDIDIDKBK@M@K@MAG?MCMCMEKIOCCACCC?KAU?G?IAK?S?M@MB]?MBY@YBUBQDUDYDUFSH[HSLUXc@\q@r@sAJSP]HQBCBCJBt@n@TPRJNDFBTDPBB?L?PCJC\GXI`@MNK^WRUT]P[Xq@Nc@Ni@Je@DUVkBDWDe@De@Bg@@oA?u@Ae@EaAAaA@w@Bm@Jw@F_@Pu@Ru@JUXi@DMDIRe@Tc@Vc@b@{@\u@L[HYFa@D_@Bc@?[A]CWGe@I]GUISMWMQSWSSOKSMMGg@Ow@Og@Gi@Em@Ae@@UBQ@AEACEQ?KDa@RwBFw@DSFQFKPSHEDG@GBE@G?GAECGEGGEIEMAMAM?O?K@MBIBGBKFCBCBa@HE@K@}BFM?OAIAOCMEICKAK?k@BM?KAq@Ey@Gc@CA?cAIEAsAOw@Ie@GUCW?O?M@WBQ@ODQD_@Ni@TA?YLoAn@mAh@}@^aBn@i@TYLWPWP]VWXuD|DOJKDKBQBICGAI?G@G@GBEBGDCFEFCHCJ?H?H?F@HBHBFBFFFFDHBF@H@FFDFFJHR\dAHRFLLRPTl@t@HLJLNRLRJPb@hAj@bBnAjDz@`Ch@|AJZ~ArE^rAJZlBnFHTXx@N^Tl@lAbDL`@N\p@lBfAbDLb@HTBHBLBN?H?B?LAJABGJEJENCLAL?N@N?@@H?@DL@FBFBDDHFHHFHFJFJBLBL?L?LCHDBBBBBBDDFJBFBJxAtDoAhGmDiA', now())
+VALUES (1, 'Ciudad Universitaria', 5.366, 'vhy~DrswfKiA]pAgGZwAHKHKBCFEHIL?L?LCHCHCHGBCBCJKDIDIDKBK@M@K@MAG?MCMCMEKIOCCACCC?KAU?G?IAK?S?M@MB]?MBY@YBUBQDUDYDUFSH[HSLUXc@\q@r@sAJSP]HQBCBCJBt@n@TPRJNDFBTDPBB?L?PCJC\GXI`@MNK^WRUT]P[Xq@Nc@Ni@Je@DUVkBDWDe@De@Bg@@oA?u@Ae@EaAAaA@w@Bm@Jw@F_@Pu@Ru@JUXi@DMDIRe@Tc@Vc@b@{@\u@L[HYFa@D_@Bc@?[A]CWGe@I]GUISMWMQSWSSOKSMMGg@Ow@Og@Gi@Em@Ae@@UBQ@AEACEQ?KDa@RwBFw@DSFQFKPSHEDG@GBE@G?GAECGEGGEIEMAMAM?O?K@MBIBGBKFCBCBa@HE@K@}BFM?OAIAOCMEICKAK?k@BM?KAq@Ey@Gc@CA?cAIEAsAOw@Ie@GUCW?O?M@WBQ@ODQD_@Ni@TA?YLoAn@mAh@}@^aBn@i@TYLWPWP]VWXuD|DOJKDKBQBICGAI?G@G@GBEBGDCFEFCHCJ?H?H?F@HBHBFBFFFFDHBF@H@FFDFFJHR\dAHRFLLRPTl@t@HLJLNRLRJPb@hAj@bBnAjDz@`Ch@|AJZ~ArE^rAJZlBnFHTXx@N^Tl@lAbDL`@N\p@lBfAbDLb@HTBHBLBN?H?B?LAJABGJEJENCLAL?N@N?@@H?@DL@FBFBDDHFHHFHFJFJBLBL?L?LCHDBBBBBBDDFJBFBJxAtDoAhGmDiA', now())
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO punto_control (id, circuito_id, orden, tipo, latitud, longitud) VALUES
@@ -15,7 +15,7 @@ INSERT INTO punto_control (id, circuito_id, orden, tipo, latitud, longitud) VALU
     (4, 1, 4, 'LLEGADA',    -31.428116, -64.187623)
 ON CONFLICT (id) DO NOTHING;
 
--- 1: "Carrera de hoy" (D18), para probar el cronometraje en vivo. Tiempo límite largo (hasta las 23 h)
+-- 1: "Carrera UTN FRC", la carrera de hoy (D18), para probar el cronometraje en vivo. Tiempo límite largo (hasta las 23 h)
 --    para que el cronometraje no se cierre solo antes de la demo.
 -- 2: carrera en dos días, para cancelar una inscripción confirmada sin reembolso (faltan menos de 72 h, RN09).
 -- 3: carrera futura con inscripciones abiertas.
@@ -23,7 +23,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO carrera (id, circuito_id, nombre, fecha, precio, tiempo_limite_min, estado)
 SELECT c.id, 1, c.nombre, h.hoy + c.dias, c.precio, c.limite, 'PUBLICADA'
 FROM (VALUES
-        (1, 'Carrera de hoy',      0, 15000.00, 900),
+        (1, 'Carrera UTN FRC',     0, 15000.00, 900),
         (2, 'Carrera en dos días', 2, 15000.00, 180),
         (3, 'Gran Fondo Córdoba', 30, 25000.00, 240)
      ) AS c(id, nombre, dias, precio, limite),

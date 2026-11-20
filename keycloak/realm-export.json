@@ -80,8 +80,8 @@
       "enabled": true,
       "email": "ciclista1@carreras.test",
       "emailVerified": true,
-      "firstName": "Ciclista",
-      "lastName": "Uno",
+      "firstName": "Tano",
+      "lastName": "Martinoli",
       "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
       "realmRoles": ["CICLISTA"]
     },
@@ -91,8 +91,8 @@
       "enabled": true,
       "email": "ciclista2@carreras.test",
       "emailVerified": true,
-      "firstName": "Ciclista",
-      "lastName": "Dos",
+      "firstName": "Franco",
+      "lastName": "Pesci",
       "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
       "realmRoles": ["CICLISTA"]
     },
@@ -102,8 +102,8 @@
       "enabled": true,
       "email": "ciclista3@carreras.test",
       "emailVerified": true,
-      "firstName": "Ciclista",
-      "lastName": "Tres",
+      "firstName": "Diego",
+      "lastName": "Serrano",
       "credentials": [{ "type": "password", "value": "${TEST_USER_PASSWORD}", "temporary": false }],
       "realmRoles": ["CICLISTA"]
     },

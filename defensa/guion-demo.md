@@ -6,7 +6,7 @@
 - [ ] Colección de Postman importada, entorno "local" seleccionado.
 - [ ] Captura o video de un pago exitoso en el sandbox (respaldo de C4).
 - [ ] Diagramas abiertos: C1, C2, ER y proceso.
-- [ ] Datos iniciales cargados ("Carrera de hoy" con fecha del día de la defensa: se calcula con CURRENT_DATE, verificar).
+- [ ] Datos iniciales cargados ("Carrera UTN FRC" con fecha del día de la defensa: se calcula con CURRENT_DATE, verificar).
 - [ ] Repaso de `guia-de-estudio.md` y `mapa-del-codigo.md` entre los tres.
 
 ## Reparto sugerido (unos 5 minutos cada uno, después charla libre)
@@ -23,7 +23,7 @@ Cada uno tiene que poder explicar también las partes de los otros: rotar el rep
 2. Postman 00: tokens.
 3. Postman 01: circuito con OSRM (mostrar la distancia), carrera publicada, consulta pública sin token.
 4. Postman 02: inscripción (categoría y dorsal), inscripción duplicada → 409, enlace de pago, pago en sandbox, inscripción CONFIRMADA.
-5. Postman 03: lecturas en la "Carrera de hoy" (completo, sin checkpoint, solo salida, una lejana → 422) y cierre del cronometraje.
+5. Postman 03: lecturas en la "Carrera UTN FRC" (completo, sin checkpoint, solo salida, una lejana → 422) y cierre del cronometraje.
 6. Postman 04: publicar → 409, validar el tiempo en revisión, publicar → 200, resultados públicos.
 7. Postman 07: sin token → 401, ciclista envía lectura → 403, inscripción ajena → 403.
 8. Si piden ver código: abrir el endpoint, ir al service y mostrar el comentario `// RNxx` de la regla.

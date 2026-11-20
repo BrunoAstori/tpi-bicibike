@@ -25,7 +25,7 @@
       "description": "Pide los tokens y los guarda en el environment. Duran 5 minutos: si algo da 401, volver a correr esta carpeta.",
       "item": [
         {
-          "name": "Token ciclista1",
+          "name": "Token ciclista1 (Tano)",
           "event": [
             {
               "listen": "test",
@@ -66,7 +66,7 @@
           }
         },
         {
-          "name": "Token ciclista2",
+          "name": "Token ciclista2 (Franco)",
           "event": [
             {
               "listen": "test",
@@ -454,7 +454,7 @@
     },
     {
       "name": "02 Inscripción",
-      "description": "ciclista1 (perfil completo en los datos iniciales) se inscribe en la carrera recién publicada.",
+      "description": "ciclista1 (Tano Martinoli, perfil completo en los datos iniciales) se inscribe en la carrera recién publicada.",
       "item": [
         {
           "name": "F01 · Perfil propio",
@@ -649,10 +649,10 @@
     },
     {
       "name": "04 Cronometraje",
-      "description": "\"Carrera de hoy\" (carrera 1) con el token del chip: A (ciclista1) completa, B (ciclista2) se saltea el checkpoint 2, C (ciclista3) abandona. Después el organizador cierra el cronometraje.",
+      "description": "\"Carrera UTN FRC\" (carrera 1, circuito Ciudad Universitaria) con el token del chip: Tano (ciclista1) completa, Franco (ciclista2) se saltea el checkpoint 2, Diego (ciclista3) abandona. Después el organizador cierra el cronometraje.",
       "item": [
         {
-          "name": "F11 · A salida",
+          "name": "F11 · Tano salida",
           "event": [
             {
               "listen": "test",
@@ -690,7 +690,7 @@
           }
         },
         {
-          "name": "F11 · A salida repetida, se ignora [RN14]",
+          "name": "F11 · Tano salida repetida, se ignora [RN14]",
           "event": [
             {
               "listen": "test",
@@ -728,7 +728,7 @@
           }
         },
         {
-          "name": "F11 · A checkpoint 1",
+          "name": "F11 · Tano checkpoint 1",
           "event": [
             {
               "listen": "test",
@@ -766,7 +766,7 @@
           }
         },
         {
-          "name": "F11 · A checkpoint 2",
+          "name": "F11 · Tano checkpoint 2",
           "event": [
             {
               "listen": "test",
@@ -804,7 +804,7 @@
           }
         },
         {
-          "name": "F11 · A llegada en el lugar de la salida [RN13]",
+          "name": "F11 · Tano llegada en el lugar de la salida [RN13]",
           "event": [
             {
               "listen": "test",
@@ -842,7 +842,7 @@
           }
         },
         {
-          "name": "F11 · B salida",
+          "name": "F11 · Franco salida",
           "event": [
             {
               "listen": "test",
@@ -880,7 +880,7 @@
           }
         },
         {
-          "name": "F11 · B checkpoint 1",
+          "name": "F11 · Franco checkpoint 1",
           "event": [
             {
               "listen": "test",
@@ -918,7 +918,7 @@
           }
         },
         {
-          "name": "F11 · B llegada sin el checkpoint 2",
+          "name": "F11 · Franco llegada sin el checkpoint 2",
           "event": [
             {
               "listen": "test",
@@ -956,7 +956,7 @@
           }
         },
         {
-          "name": "F11 · C salida",
+          "name": "F11 · Diego salida",
           "event": [
             {
               "listen": "test",
@@ -994,7 +994,7 @@
           }
         },
         {
-          "name": "F11 · C checkpoint 1",
+          "name": "F11 · Diego checkpoint 1",
           "event": [
             {
               "listen": "test",
@@ -1069,7 +1069,7 @@
           }
         },
         {
-          "name": "F11 · Lecturas de A (organizador)",
+          "name": "F11 · Lecturas de Tano (organizador)",
           "event": [
             {
               "listen": "test",
@@ -1103,7 +1103,7 @@
                 "exec": [
                   "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
                   "const estados = {}; pm.response.json().forEach(t => estados[t.dorsal] = t.estado);",
-                  "pm.test(\"A VALIDADO, B EN_REVISION, C DNF\", function () {",
+                  "pm.test(\"Tano VALIDADO, Franco EN_REVISION, Diego DNF\", function () {",
                   "  pm.expect(estados[1]).to.eql(\"VALIDADO\");",
                   "  pm.expect(estados[2]).to.eql(\"EN_REVISION\");",
                   "  pm.expect(estados[3]).to.eql(\"DNF\");",
@@ -1127,7 +1127,7 @@
     },
     {
       "name": "05 Revisión y resultados",
-      "description": "Preliminar, corrección del tiempo dudoso de B por el administrador, publicación y consulta pública.",
+      "description": "Preliminar, corrección del tiempo dudoso de Franco por el administrador, publicación y consulta pública.",
       "item": [
         {
           "name": "F14 · Clasificación preliminar [RN18]",
@@ -1139,7 +1139,7 @@
                 "exec": [
                   "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
                   "const filas = pm.response.json()[0].filas;",
-                  "pm.test(\"A primero; B en revisión, sin posición\", function () {",
+                  "pm.test(\"Tano primero; Franco en revisión, sin posición\", function () {",
                   "  pm.expect(filas[0].dorsal).to.eql(1); pm.expect(filas[0].posicion).to.eql(1);",
                   "  pm.expect(filas[1].condicion).to.eql(\"EN_REVISION\");",
                   "});"
@@ -1168,7 +1168,7 @@
                 "exec": [
                   "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
                   "const t = pm.response.json();",
-                  "pm.test(\"Solo B, por el checkpoint que falta\", function () {",
+                  "pm.test(\"Solo Franco, por el checkpoint que falta\", function () {",
                   "  pm.expect(t.length).to.eql(1); pm.expect(t[0].dorsal).to.eql(2);",
                   "  pm.expect(t[0].observaciones).to.include(\"checkpoint\");",
                   "});",
@@ -1213,7 +1213,7 @@
           }
         },
         {
-          "name": "F15 · Corregir la llegada de B",
+          "name": "F15 · Corregir la llegada de Franco",
           "event": [
             {
               "listen": "test",
@@ -1287,7 +1287,7 @@
                 "exec": [
                   "pm.test(\"Código 200\", function () { pm.response.to.have.status(200); });",
                   "const filas = pm.response.json()[0].filas;",
-                  "pm.test(\"A 1.º, B 2.º a 95 s, C DNF al final\", function () {",
+                  "pm.test(\"Tano 1.º, Franco 2.º a 95 s, Diego DNF al final\", function () {",
                   "  pm.expect(filas.map(f => f.dorsal)).to.eql([1, 2, 3]);",
                   "  pm.expect(filas[1].posicion).to.eql(2); pm.expect(filas[1].difPrimeroSeg).to.eql(95);",
                   "  pm.expect(filas[2].condicion).to.eql(\"DNF\");",
@@ -1322,7 +1322,7 @@
           }
         },
         {
-          "name": "Mis resultados (ciclista1)",
+          "name": "Mis resultados (ciclista1, Tano)",
           "event": [
             {
               "listen": "test",

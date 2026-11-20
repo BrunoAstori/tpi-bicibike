@@ -50,7 +50,7 @@ Carpeta: `ms-carreras/src/main/java/ar/edu/utnfc/backend/carreras/`
 | Reglas | `service/` (buscá `// RN10` y D22) | Circuito con salida y llegada; categorías superpuestas → 422 |
 | Cliente OSRM | `cliente/` | Orden lon,lat, distancia en metros, timeout, 502 si falla |
 | Entidades | `entity/` | Circuito–puntos de control, carrera–categorías–tandas |
-| Datos iniciales | `src/main/resources/data.sql` | Carrera de hoy (D18) y carrera futura, categorías D21 |
+| Datos iniciales | `src/main/resources/data.sql` | "Carrera UTN FRC" (carrera de hoy, D18) y carrera futura, categorías D21 |
 
 ## 6. ms-inscripciones (lo más preguntable)
 Carpeta: `ms-inscripciones/src/main/java/ar/edu/utnfc/backend/inscripciones/`

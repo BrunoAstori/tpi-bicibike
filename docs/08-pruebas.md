@@ -3,7 +3,7 @@
 ## Colección
 - Postman v2.1 en `docs/postman/`: `carreras-ciclismo.postman_collection.json` (colección) y `local.postman_environment.json` (environment "local (gateway)").
 - Todas las solicitudes van contra el gateway (`http://localhost:8080`). 52 pedidos, cada uno con un test del código HTTP esperado y, en los importantes, del contenido (estado, tipo de punto, posiciones, diferencias).
-- Está pensada para correr **entera y en orden, una vez, sobre los datos iniciales**: usa la "Carrera de hoy", que solo se puede cronometrar una vez. Para repetirla: `docker compose down -v` y `docker compose up -d --wait`.
+- Está pensada para correr **entera y en orden, una vez, sobre los datos iniciales**: usa la "Carrera UTN FRC", que solo se puede cronometrar una vez. Para repetirla: `docker compose down -v` y `docker compose up -d --wait`.
 - Necesita Internet: crea un circuito con OSRM y un cobro en Mercado Pago (sandbox).
 
 ### Cómo correrla
@@ -27,7 +27,7 @@ La carpeta **03 Pago** pide el enlace (`linkPago` queda guardado en el environme
 | 01 Carreras | Consulta pública; circuito con OSRM, carrera, categoría, tanda y publicación (organizador1) |
 | 02 Inscripción | Perfil, inscripción de ciclista1 (PENDIENTE_PAGO, Elite / Sub23, dorsal 1) y mis inscripciones |
 | 03 Pago | Enlace de pago de Mercado Pago, estado del pago y webhook de un pago inexistente (200, se ignora) |
-| 04 Cronometraje | Lecturas del chip en la "Carrera de hoy": A completa, B sin el checkpoint 2, C abandona; repetida (200), lejana (422); lecturas de A; cierre (A VALIDADO, B EN_REVISION, C DNF) |
+| 04 Cronometraje | Lecturas del chip en la "Carrera UTN FRC": Tano completa, Franco sin el checkpoint 2, Diego abandona; repetida (200), lejana (422); lecturas de Tano; cierre (Tano VALIDADO, Franco EN_REVISION, Diego DNF) |
 | 05 Revisión y resultados | Preliminar, tiempos en revisión, publicar con B en revisión (409), corrección de B, publicación, consulta pública y mis resultados |
 | 06 Seguridad y errores | 401 (sin token, token alterado), 403 (lectura de ciclista, inscripción ajena, endpoint interno con token de usuario, organizador publica, ciclista consulta lecturas), 409 (inscripción duplicada, publicar dos veces), 422 (lectura sin inscripción hoy, categoría superpuesta) |
 
@@ -38,7 +38,7 @@ Nombre de cada pedido: funcionalidad o caso + regla, por ejemplo `F11 · A llega
 - Generadas al correr: los tokens (`tokenCiclista1`, `tokenOrganizador`, `tokenAdmin`, `tokenChip`...), `hoy` y `fechaCarrera` (script de la colección, en hora de Córdoba), `circuitoId`, `carreraId`, `categoriaId`, `inscripcionId`, `pagoId`, `linkPago`, `tiempoId`.
 
 ### Datos iniciales que usa
-Ver `docs/05-datos.md`: "Carrera de hoy" (carrera 1) con ciclista1, 2 y 3 confirmados; inscripción 2 de ciclista2 (para el 403 de inscripción ajena).
+Ver `docs/05-datos.md`: "Carrera UTN FRC" (carrera 1) con ciclista1, 2 y 3 confirmados; inscripción 2 de ciclista2 (para el 403 de inscripción ajena).
 
 ## Escenarios
 ### Positivos (proceso principal)
@@ -90,7 +90,7 @@ Ver `docs/05-datos.md`: "Carrera de hoy" (carrera 1) con ciclista1, 2 y 3 confir
 | C2 | Token de organizador1 | Crear circuito, carrera, tandas, categorías y publicar | Circuito 201 con distancia de OSRM; carrera PUBLICADA visible sin token | F02, F03, F04, RN10 |
 | C3 | Carrera de C2 y ciclista1 con perfil | Inscribirse dos veces | 201 PENDIENTE_PAGO con categoría, dorsal y vencimiento 48 h; la segunda 409 | F05, RN01, RN03–RN05 |
 | C4 | Inscripción de C3 | Pagar en sandbox | Webhook → pago APROBADO, inscripción CONFIRMADA | F06, F07, RN07, RN08 |
-| C5 | "Carrera de hoy" con ciclistas A, B, C y token del chip | Lecturas: A completo, B sin un checkpoint, C solo salida, una lejana; cerrar cronometraje | Lejana 422; A VALIDADO (llegada − salida); B EN_REVISION; C DNF | F11–F13, RN11, RN12, RN15–RN17 |
+| C5 | "Carrera UTN FRC" con ciclistas A (Tano), B (Franco), C (Diego) y token del chip | Lecturas: A completo, B sin un checkpoint, C solo salida, una lejana; cerrar cronometraje | Lejana 422; A VALIDADO (llegada − salida); B EN_REVISION; C DNF | F11–F13, RN11, RN12, RN15–RN17 |
 | C6 | Tiempos de C5 y token de admin1 | Publicar, validar B, publicar, consultar sin token | 409; luego 200; clasificación ordenada con diferencias y DNF al final | F14–F17, RN18, RN19 |
 | C7 | Tokens de ciclista1, ciclista2 y chip | Inscripción sin token; lectura con ciclista; inscripción ajena; lectura con chip | 401; 403; 403; 201 | RN20 |
 

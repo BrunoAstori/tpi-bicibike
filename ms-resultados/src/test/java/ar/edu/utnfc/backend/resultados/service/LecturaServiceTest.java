@@ -36,7 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * RN11–RN16 con el circuito de los datos iniciales (Parque Sarmiento, cerrado, 5,366 km) y los repositorios
+ * RN11–RN16 con el circuito de los datos iniciales (Ciudad Universitaria, cerrado, 5,366 km) y los repositorios
  * simulados en memoria: no usa base ni otros servicios.
  */
 class LecturaServiceTest {
@@ -67,7 +67,7 @@ class LecturaServiceTest {
 
     @BeforeEach
     void setUp() {
-        Participante participante = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY,
+        Participante participante = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Tano Martinoli", 103L, "Elite / Sub23", HOY,
                 LARGADA);
         cronometraje = new Cronometraje(1L, HOY, 5.366, 900);
         when(participanteRepository.findByCiclistaIdAndFechaCarrera(CICLISTA, HOY)).thenReturn(List.of(participante));
@@ -102,8 +102,8 @@ class LecturaServiceTest {
 
     @Test
     void rn11ConfirmadoEnDosCarrerasDelMismoDiaDa409() {
-        Participante otra = new Participante(2L, CICLISTA, "kc-1", 9L, 5, "Ciclista Uno", 203L, "Elite / Sub23", HOY, LARGADA);
-        Participante esta = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Ciclista Uno", 103L, "Elite / Sub23", HOY, LARGADA);
+        Participante otra = new Participante(2L, CICLISTA, "kc-1", 9L, 5, "Tano Martinoli", 203L, "Elite / Sub23", HOY, LARGADA);
+        Participante esta = new Participante(1L, CICLISTA, "kc-1", 1L, 1, "Tano Martinoli", 103L, "Elite / Sub23", HOY, LARGADA);
         when(participanteRepository.findByCiclistaIdAndFechaCarrera(CICLISTA, HOY)).thenReturn(List.of(esta, otra));
 
         assertThatThrownBy(() -> leer(SALIDA, 8, 0)).isInstanceOf(ConflictoException.class);

@@ -63,7 +63,7 @@ Requisitos: Docker con Compose v2, JDK 25, Maven 3.9.
 Detener: `docker compose down`. Reiniciar desde cero (borra datos): `docker compose down -v`.
 
 ## Demo completa por el gateway (PowerShell)
-Todo va por `http://localhost:8080`: los microservicios ya no publican puertos. Comandos de a uno, para pegar en PowerShell (Windows PowerShell 5.1 o PowerShell 7) desde la raíz del repositorio, con los contenedores levantados (`docker compose ps`: todo `healthy`). Usa los datos iniciales de `docs/05-datos.md`. El cronometraje de la "Carrera de hoy" se puede hacer una sola vez: para repetir la demo desde cero, `docker compose down -v` y `docker compose up -d --wait`.
+Todo va por `http://localhost:8080`: los microservicios ya no publican puertos. Comandos de a uno, para pegar en PowerShell (Windows PowerShell 5.1 o PowerShell 7) desde la raíz del repositorio, con los contenedores levantados (`docker compose ps`: todo `healthy`). Usa los datos iniciales de `docs/05-datos.md`. El cronometraje de la "Carrera UTN FRC" se puede hacer una sola vez: para repetir la demo desde cero, `docker compose down -v` y `docker compose up -d --wait`.
 
 Los tokens duran 5 minutos: si una respuesta da 401, volver a pedirlos (paso 0.3).
 
@@ -176,7 +176,7 @@ Probar PATCH /api/inscripciones/1/confirmacion $c1                              
 Probar PATCH /api/resultados/carreras/1/publicacion $org                                 # 403 solo el administrador publica
 ```
 
-### 6. Cronometraje en vivo de la "Carrera de hoy" (F11–F13, comprobación C5)
+### 6. Cronometraje en vivo de la "Carrera UTN FRC" (F11–F13, comprobación C5)
 Carrera 1, ciclistas 1, 2 y 3 confirmados, largada hoy a las 08:00. A completa el recorrido, B se saltea el checkpoint 2 y C abandona.
 ```powershell
 $chip = Get-TokenChip
@@ -568,7 +568,7 @@ Invoke-WebRequest -UseBasicParsing -Method Post -Uri "https://$env:NGROK_DOMAIN/
 ```
 
 ## Verificación de ms-resultados
-Por el gateway (`localhost:8080`), con `.env` cargado y las funciones `Get-Token` y `Probar`. Swagger: `http://localhost:8080/docs/resultados/swagger-ui.html`. Usa la "Carrera de hoy" de los datos iniciales (carrera 1, ciclistas 1 a 3, largada 08:00). Es la comprobación C5 + C6 de `docs/08-pruebas.md`. Se puede hacer una sola vez: para repetirla, `docker compose down -v`.
+Por el gateway (`localhost:8080`), con `.env` cargado y las funciones `Get-Token` y `Probar`. Swagger: `http://localhost:8080/docs/resultados/swagger-ui.html`. Usa la "Carrera UTN FRC" de los datos iniciales (carrera 1, ciclistas 1 a 3, largada 08:00). Es la comprobación C5 + C6 de `docs/08-pruebas.md`. Se puede hacer una sola vez: para repetirla, `docker compose down -v`.
 
 ```powershell
 $ms = 'http://localhost:8080'

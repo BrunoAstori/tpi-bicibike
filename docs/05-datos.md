@@ -56,7 +56,7 @@ Cardinalidades: cronometraje_carrera 1 – 1..N punto_control_copia; 1 – 0..N 
 8. **Spring Data JPA**; el esquema lo genera JPA desde las entidades y los datos de prueba se cargan con scripts SQL al iniciar.
 
 ## Datos iniciales (scripts SQL)
-- "Carrera de hoy" (fecha = CURRENT_DATE) con circuito, categorías (las de la tabla D21 de `docs/00-decisiones.md`), tanda e inscriptos CONFIRMADOS, y su padrón en ms-resultados. Necesaria para probar el cronometraje en vivo.
+- "Carrera UTN FRC" (fecha = CURRENT_DATE) con circuito, categorías (las de la tabla D21 de `docs/00-decisiones.md`), tanda e inscriptos CONFIRMADOS, y su padrón en ms-resultados. Necesaria para probar el cronometraje en vivo.
 - Los ciclistas A, B y C de la comprobación C5 son ciclista1, ciclista2 y ciclista3, los tres en la categoría Elite / Sub23 (género M, 19–29 años al 31/12, dorsales 1–99). Tienen que estar en la misma categoría para que C6 muestre la clasificación con diferencias.
 - Una inscripción PENDIENTE_PAGO con vencimiento pasado (prueba de RN06).
 - Una inscripción CONFIRMADA en una carrera que empieza en menos de 72 h (cancelación sin reembolso).
@@ -67,8 +67,8 @@ Se ejecuta en cada arranque y no duplica nada (ids fijos con `ON CONFLICT`). Las
 
 | Id | Qué es | Fecha | Tandas |
 |---|---|---|---|
-| Circuito 1 | Parque Sarmiento, cerrado (salida = llegada), 2 checkpoints, 5,366 km (de OSRM) | — | — |
-| Carrera 1 | "Carrera de hoy" (D18). Tiempo límite 900 min, para que no se cierre sola antes de la demo | hoy | 1: 08:00, todas las categorías |
+| Circuito 1 | "Ciudad Universitaria" (puntos en el Parque Sarmiento, al lado de CU), cerrado (salida = llegada), 2 checkpoints, 5,366 km (de OSRM) | — | — |
+| Carrera 1 | "Carrera UTN FRC" (D18). Tiempo límite 900 min, para que no se cierre sola antes de la demo | hoy | 1: 08:00, todas las categorías |
 | Carrera 2 | "Carrera en dos días": cancelación sin reembolso (faltan menos de 72 h) | hoy + 2 | 2: 09:00, todas |
 | Carrera 3 | "Gran Fondo Córdoba", inscripciones abiertas | hoy + 30 | 3: 09:00 varones; 4: 09:05 damas |
 
@@ -80,7 +80,7 @@ Mismo criterio: ids fijos con `ON CONFLICT` y fechas recalculadas en cada arranq
 | Id | Qué es |
 |---|---|
 | Ciclistas 1, 2, 3 | ciclista1, ciclista2 y ciclista3: perfil completo, varones nacidos en 2000, 1999 y 2001 (Elite / Sub23) |
-| Inscripciones 1, 2, 3 | ciclista1, 2 y 3 CONFIRMADOS en la "Carrera de hoy" (carrera 1, categoría 103), dorsales 1, 2 y 3 (D18) |
+| Inscripciones 1, 2, 3 | ciclista1, 2 y 3 (Tano Martinoli, Franco Pesci y Diego Serrano) CONFIRMADOS en la "Carrera UTN FRC" (carrera 1, categoría 103), dorsales 1, 2 y 3 (D18) |
 | Inscripción 4 | ciclista2 PENDIENTE_PAGO en la carrera 2 con el plazo vencido: la tarea programada la pasa a VENCIDA al arrancar (RN06) |
 | Inscripción 5 | ciclista3 CONFIRMADO en la carrera 2: al cancelarla no hay reembolso (faltan menos de 72 h, RN09) |
 
