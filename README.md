@@ -177,3 +177,7 @@ El cronometraje de la "Carrera UTN FRC" se puede hacer una sola vez (con la cole
 | [`docs/07-infraestructura.md`](docs/07-infraestructura.md) | Versiones, configuración, arranque y comandos de prueba. |
 | [`docs/08-pruebas.md`](docs/08-pruebas.md) | Escenarios de prueba. |
 | [`docs/09-compromiso.md`](docs/09-compromiso.md) | Alcance comprometido con la cátedra. |
+
+## Equipo
+
+Desarrollado por Bartolomé de la Colina, Milagros Carrió y Bruno Astori, trabajando juntos en todas las partes. Este repositorio es una copia del original, alojado en GitLab.
