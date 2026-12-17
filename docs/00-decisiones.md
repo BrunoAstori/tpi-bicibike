@@ -4,7 +4,7 @@ Registro de las decisiones de diseño, con su motivo. Si alguna cambia, se actua
 
 | # | Decisión | Motivo |
 |---|---|---|
-| D01 | Dominio: gestión de carreras de ciclismo en calle, de la inscripción a la publicación de resultados. | Problema real con reglas de negocio ricas (categorías, dorsales, pagos, cronometraje, clasificación). Referencia: `docs/referencias/clasificacion-desafio-fray-2023.pdf`. |
+| D01 | Dominio: gestión de carreras de ciclismo en calle, de la inscripción a la publicación de resultados. | Problema real con reglas de negocio ricas (categorías, dorsales, pagos, cronometraje, clasificación).|
 | D02 | Cronometraje automático con chips; se elimina el rol cronometrista. | Pedido de la cátedra. El chip es teórico: se simula con Swagger/Postman. |
 | D03 | Lectura del chip = `{ idCiclista, latitud, longitud, hora }`, sin id de carrera. | Contrato mínimo de un chip. La carrera se infiere de la inscripción confirmada del ciclista para la carrera del día. |
 | D04 | Cronometraje y resultados en el mismo microservicio (`ms-resultados`). | Separarlos alargaba el trabajo sin aportar una responsabilidad distinta defendible. |
